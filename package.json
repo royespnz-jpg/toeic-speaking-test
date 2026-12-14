@@ -2,7 +2,7 @@
   "name": "toeic-speaking-test",
   "version": "1.0.0",
   "private": true,
-  "description": "A timed speaking exam in the format of the whole TOEIC Speaking test (Questions 1–11), one version for each of 14 articles, with automatic recording and the teacher's Google Apps Script.",
+  "description": "A timed speaking exam in the format of the whole TOEIC Speaking test (Questions 1–11): one exam for everyone, each question from one of 14 articles, no limit of students, with automatic recording and the teacher's Google Apps Script.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",

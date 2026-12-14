@@ -1,10 +1,10 @@
-import { PARTS, PART_ORDER, RESPONSES, CRITERIA, TOTAL_POINTS, buildTimeline, timedSeconds, responseOf, resumeIndex } from './format.js?v=202611260224';
-import { VERSIONS, versionOf, pickVersion, barValue } from './versions.js?v=202611260224';
-import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202611260224';
-import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202611260224';
-import { scriptUrl, saveScriptUrl, isScriptUrl, ping, post, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202611260224';
-import { saveRecording, allRecordings } from './store.js?v=202611260224';
-import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202611260224';
+import { PARTS, PART_ORDER, RESPONSES, CRITERIA, TOTAL_POINTS, buildTimeline, timedSeconds, responseOf, resumeIndex } from './format.js?v=202612140202';
+import { EXAM, ARTICLES, SOURCES, articleOf, inExam } from './exam.js?v=202612140202';
+import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612140202';
+import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612140202';
+import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612140202';
+import { saveRecording, allRecordings } from './store.js?v=202612140202';
+import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612140202';
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -12,15 +12,15 @@ const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
 // ?quick=1 shortens every clock to 10 % (for testing the page only).
 const SCALE = params.has('quick') ? 0.1 : 1;
-const SESSION = 'speakingfull.session';
+const SESSION = 'speakingone.session';
 const NAME = 'Speaking Test';
-// What appears only when its clock starts: the texts, the picture and the graph.
+// What appears only when its clock starts: the texts, the picture and the programme.
 const APPEARS_WITH_CLOCK = ['read', 'picture', 'info'];
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-let S = null; // the student's exam: { student, version, attempt, steps, stepIndex, done, leftPage, resumed, finished }
+let S = null; // the student's exam: { student, attempt, steps, stepIndex, done, leftPage, resumed, finished }
 
 function persist() {
   if (!S) return;
@@ -49,8 +49,8 @@ function clearSession() {
 }
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-const who = () => (S ? `${esc(S.student)} · Version ${S.version}` : 'Student name');
-const timeline = (n, scale = SCALE) => buildTimeline(versionOf(n), { scale });
+const who = () => (S ? esc(S.student) : 'Student name');
+const timeline = (scale = SCALE) => buildTimeline(EXAM, { scale });
 
 // ─── 1 · start ──────────────────────────────────────────────────────────────
 
@@ -82,31 +82,9 @@ function renderStart(error = '') {
   </main>`;
 }
 
-// The teacher's script gives each student a version no one else has, and the
-// same name always gets the same version. A version link (?v=3) asks for that
-// one, and the script writes it down too. In the teacher's demo, or without a
-// script (a test of the page), the version comes from the link or by chance.
-async function chooseVersion(student) {
-  const asked = versionOf(params.get('v'));
-  if (DEMO || !scriptUrl()) return asked ? asked.n : pickVersion();
-  let lastError = null;
-  for (let tries = 0; tries < 3; tries++) {
-    const late = new Promise((_, fail) => setTimeout(() => fail(new Error('your teacher’s sheet did not answer')), 20000));
-    try {
-      const res = await Promise.race([post({ type: 'version', student, asked: asked ? asked.n : null }), late]);
-      const given = versionOf(res.version);
-      if (given) return given.n;
-      lastError = new Error('your teacher’s sheet did not give a version');
-    } catch (err) {
-      if (/have been given out/i.test(err.message)) throw err;
-      lastError = err;
-    }
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-  throw new Error(`Couldn’t get your exam (${lastError.message}). Check the internet connection and press Continue again.`);
-}
-
-async function submitStart(form) {
+// Everyone takes the same exam, and there is no limit to how many students take
+// it: the name is all it needs.
+function submitStart(form) {
   const data = Object.fromEntries(new FormData(form));
   const err = form.querySelector('[data-error]');
   const student = String(data.student || '').trim();
@@ -114,27 +92,10 @@ async function submitStart(form) {
     err.textContent = 'Write your full name.';
     return;
   }
-  if (form.dataset.busy) return;
-  form.dataset.busy = '1';
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true;
-  button.textContent = 'Getting your exam…';
-  err.textContent = '';
-  let version;
-  try {
-    version = await chooseVersion(student);
-  } catch (e) {
-    delete form.dataset.busy;
-    button.disabled = false;
-    button.textContent = 'Continue';
-    err.textContent = e.message;
-    return;
-  }
   S = {
     student,
-    version,
     attempt: newId(),
-    steps: timeline(version),
+    steps: timeline(),
     stepIndex: 0,
     done: [],
     leftPage: 0,
@@ -296,30 +257,20 @@ function examShell() {
   S.done.forEach((id) => app.querySelector(`[data-q="${id}"]`)?.classList.add('done'));
 }
 
-// The graph of Questions 7–9: a table of facts, or bars with notes; and its source.
-function barsHtml(info) {
-  const multi = info.series.length > 1;
-  const max = Math.max(...info.rows.flatMap(([, ...vals]) => vals.map((x) => barValue(x, info.unit).v))) * 1.05;
-  const bar = (x, i) => {
-    const b = barValue(x, info.unit);
-    return `<span class="bar k${i}" style="--w:${((100 * b.v) / max).toFixed(1)}%"><b>${multi ? `${esc(info.series[i])}: ` : ''}${esc(b.text)}</b></span>`;
-  };
-  return `<div class="bars${multi ? ' multi' : ''}">
-    ${multi ? `<p class="bars-key">${info.series.map((s, i) => `<span class="key k${i}">${esc(s)}</span>`).join('')}</p>` : ''}
-    ${info.rows.map(([label, ...vals]) => `<div class="bar-row"><span class="bar-label">${esc(label)}</span><span class="bar-track">${vals.map(bar).join('')}</span></div>`).join('')}
-  </div>
-  <dl>${info.notes.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
-}
-
-function infoHtml(info) {
-  const body =
-    info.kind === 'bars'
-      ? barsHtml(info)
-      : `<table><tbody>${info.rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
+// The programme of Questions 7–9: the talks, with their times and speakers. The
+// teacher also sees the article of each talk (`sources`).
+function infoHtml(info, { sources = false } = {}) {
+  const tag = (r) => (sources ? ` <span class="src" title="${esc(articleOf(r.article).title)}">Article ${r.article}</span>` : '');
+  const row = (r) =>
+    r.speaker
+      ? `<tr><td>${esc(r.time)}</td><td><b>${esc(r.talk)}</b><span class="speaker">Speaker: ${esc(r.speaker)}${tag(r)}</span></td></tr>`
+      : `<tr class="break"><td>${esc(r.time)}</td><td>${esc(r.talk)}</td></tr>`;
   return `<section class="info-card" aria-label="Information">
     <h3>${esc(info.title)}</h3>
-    ${body}
-    <p class="source">Source: ${esc(info.source)}</p>
+    <p class="when">${esc(info.when)}</p>
+    <table class="schedule"><thead><tr><th scope="col">Time</th><th scope="col">Talk</th></tr></thead>
+      <tbody>${info.rows.map(row).join('')}</tbody></table>
+    <p class="note">${esc(info.note)}</p>
   </section>`;
 }
 
@@ -359,8 +310,8 @@ const topicHtml = (text) => `<p class="question topic"><span class="q-num">11</s
 // Questions 10 and 11 while they are answered.
 const goneHtml = (what) => `<p class="gone">The ${what} is no longer on the screen. Answer with what you prepared.</p>`;
 
-// What the student sees at a step of version `v`. A step marked `waiting` is a
-// clock that hasn't started yet: its text, picture or graph isn't shown yet, so
+// What the student sees at a step of the exam `v`. A step marked `waiting` is a
+// clock that hasn't started yet: its text, picture or programme isn't shown yet, so
 // everyone gets the same time with it.
 function taskHtml(step, v, label = who()) {
   if (step.type === 'intro') {
@@ -383,7 +334,7 @@ function taskHtml(step, v, label = who()) {
       return head + narratorHtml('Interview', v.interview.narrator) + (n ? questionHtml(n, v.interview.questions[n - 4]) : '');
     }
     case 'info':
-      // The graph stays to the end of the part; the caller and the questions are only heard.
+      // The programme stays to the end of the part; the caller and the questions are only heard.
       return `<div class="info-step">${head}${infoHtml(v.info)}</div>`;
     case 'solution':
       // The message is on the screen while they listen and prepare, and gone while they answer.
@@ -411,7 +362,7 @@ function listening(step) {
 
 let running = false;
 
-// The picture of the version starts loading with the exam, and is kept here so it
+// The picture starts loading with the exam, and is kept here so it
 // stays loaded. Its clock doesn't start until the picture is on the screen (5
 // seconds at most, so a picture that can't load never stops the exam).
 const preloaded = [];
@@ -430,11 +381,11 @@ async function runExam() {
   running = true;
   examShell();
   keepAwake();
-  const v = versionOf(S.version);
+  const v = EXAM;
   preloadPicture(v);
   const clock = app.querySelector('.clock');
   const recEl = app.querySelector('[data-rec]');
-  if (S.stepIndex === 0) report({ type: 'start', attempt: S.attempt, student: S.student, version: S.version, demo: DEMO || SCALE < 1, startedAt: new Date().toISOString(), userAgent: navigator.userAgent });
+  if (S.stepIndex === 0) report({ type: 'start', attempt: S.attempt, student: S.student, demo: DEMO || SCALE < 1, startedAt: new Date().toISOString(), userAgent: navigator.userAgent });
 
   for (let i = S.stepIndex; i < S.steps.length; i++) {
     S.stepIndex = i;
@@ -448,7 +399,7 @@ async function runExam() {
       // New content starts at the top (on a phone, the page may be scrolled down).
       window.scrollTo({ top: 0 });
     };
-    // A text, the picture or the graph appears when its clock starts, after its cue.
+    // A text, the picture or the programme appears when its clock starts, after its cue.
     const waits = step.type === 'prep' && APPEARS_WITH_CLOCK.includes(step.part);
     show(taskHtml(waits ? { ...step, waiting: true } : step, v));
     const current = currentAnswer(step);
@@ -491,7 +442,6 @@ async function runExam() {
         key: `${S.attempt}:${step.id}`,
         attempt: S.attempt,
         student: S.student,
-        version: S.version,
         qid: step.id,
         label: meta.label,
         prompt: step.prompt,
@@ -515,7 +465,7 @@ async function runExam() {
   closeMicrophone();
   stopSpeaking();
   wakeLock?.release?.().catch(() => {});
-  report({ type: 'finish', attempt: S.attempt, student: S.student, version: S.version, responses: S.done.length, leftPage: S.leftPage, resumed: S.resumed, finishedAt: new Date().toISOString() });
+  report({ type: 'finish', attempt: S.attempt, student: S.student, responses: S.done.length, leftPage: S.leftPage, resumed: S.resumed, finishedAt: new Date().toISOString() });
   renderDone();
 }
 
@@ -581,32 +531,46 @@ onUpload(({ qid, key, status, error }) => {
 
 // ─── teacher ────────────────────────────────────────────────────────────────
 
-// Everything a version asks, to read before the exam and while grading. The
-// teacher also sees the caller and the questions of Questions 7–9, which the
-// students only hear.
-function versionHtml(v) {
+// Everything the exam asks, to read before the exam and while grading, with the
+// article each question comes from. The teacher also sees the caller and the
+// questions of Questions 7–9, which the students only hear.
+const srcHtml = (id) => SOURCES[id].map((n) => `<span class="src" title="${esc(articleOf(n).title)}">Article ${n}</span>`).join(' ');
+const fromHtml = (id) => `<p class="from">${srcHtml(id)} ${SOURCES[id].map((n) => `<i>${esc(articleOf(n).title)}</i>`).join(' · ')}</p>`;
+
+function examHtml(v = EXAM) {
   const h = (id) => `<h4>${esc(PARTS[id].label)} · ${esc(PARTS[id].title)}</h4>`;
-  return `<details class="tv">
-    <summary><b>Version ${v.n}</b> · ${esc(v.article.title)} <span class="muted small">${esc(v.article.outlet)}, ${esc(v.article.date)}</span></summary>
+  const item = (n, text) => `<li>${esc(text)} ${srcHtml(`q${n}`)}</li>`;
+  const asked = Object.values(SOURCES).flat();
+  const others = v.info.rows.filter((r) => r.article && !asked.includes(r.article)).map((r) => r.article);
+  const list = (ns) => (ns.length > 1 ? `${ns.slice(0, -1).join(', ')} and ${ns.at(-1)}` : String(ns[0]));
+  return `<div class="tv">
     ${h('read')}
-    ${v.read.map((t, i) => questionHtml(i + 1, t)).join('')}
+    ${v.read.map((t, i) => questionHtml(i + 1, t) + fromHtml(`q${i + 1}`)).join('')}
     ${h('picture')}
-    ${pictureHtml(v.picture)}
+    ${pictureHtml(v.picture)}${fromHtml('q3')}
     ${h('interview')}
     ${narratorHtml('Interview', v.interview.narrator)}
-    <ol class="tv-list" start="4">${v.interview.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>
+    <ol class="tv-list" start="4">${v.interview.questions.map((q, i) => item(4 + i, q)).join('')}</ol>
     ${h('info')}
-    ${infoHtml(v.info)}
+    ${infoHtml(v.info, { sources: true })}
+    <p class="muted small">Each talk comes from an article. No question asks about the talks of articles ${list(others)}:
+      they are on the programme so that the exam has all ${ARTICLES.length} articles.</p>
     ${narratorHtml('Caller (heard)', v.info.narrator)}
     <p class="muted small">The questions (heard, not shown):</p>
-    <ol class="tv-list" start="7">${v.info.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>
+    <ol class="tv-list" start="7">${v.info.questions.map((q, i) => item(7 + i, q)).join('')}</ol>
     ${h('solution')}
-    ${roleHtml(v.solution)}${messageHtml(v.solution)}
+    ${roleHtml(v.solution)}${messageHtml(v.solution)}${fromHtml('q10')}
     ${h('opinion')}
-    ${topicHtml(v.opinion)}
-    <p class="muted small">From the article by ${esc(v.article.author)}, ${esc(v.article.outlet)}, ${esc(v.article.date)}.</p>
-  </details>`;
+    ${topicHtml(v.opinion)}${fromHtml('q11')}
+  </div>`;
 }
+
+// The 14 articles, and where each one is in the exam.
+const articlesHtml = () => `<table class="criteria articles">
+    <thead><tr><th>Article</th><th>Title</th><th>In the exam</th></tr></thead>
+    <tbody>${ARTICLES.map((a) => `<tr><td class="q">${a.n}</td><td><i>${esc(a.title)}</i>
+      <span class="muted small">${esc(a.author)} · ${esc(a.outlet)}, ${esc(a.date)}</span></td><td>${esc(inExam(a.n))}</td></tr>`).join('')}</tbody>
+  </table>`;
 
 function renderTeacher(message = '') {
   const url = scriptUrl();
@@ -614,7 +578,7 @@ function renderTeacher(message = '') {
   const link = (extra = '') => `${base}?${url ? `s=${encodeURIComponent(url)}&` : ''}${extra}`.replace(/[?&]$/, '');
   const linkRow = (label, href) =>
     `<div class="link-row"><span class="link-label">${esc(label)}</span><code>${esc(href)}</code><button class="btn small" data-copy="${esc(href)}">Copy</button></div>`;
-  const minutes = Math.round(timedSeconds(timeline(VERSIONS[0].n, 1)) / 60) + 5;
+  const minutes = Math.round(timedSeconds(timeline(1)) / 60) + 5;
   app.innerHTML = `<main class="screen teacher">
     <div class="teacher-head"><div><p class="eyebrow">Teacher</p>
     <h1>Set up the exam</h1></div><button type="button" class="btn ghost small" data-lock>Lock and leave</button></div>
@@ -627,41 +591,38 @@ function renderTeacher(message = '') {
       <p class="status" data-teacher-status aria-live="polite">${esc(message)}</p>
     </form>
     <section class="card">
-      <h2>2 · The links for your students</h2>
-      <p>They carry your script, so the recordings go to your sheet. Students write their full name and start. With the
-        first link your script gives each student one of the ${VERSIONS.length} versions that no one else has (by chance among
-        those left), and the same name always gets the same version. The <b>Versions</b> tab of your sheet shows who has which:
-        delete a row there to free that version, or clear the tab to start again with another group.</p>
-      ${linkRow('Each student a different version', link())}
-      <details class="more"><summary>One link for each version (to choose a student’s version yourself)</summary>
-        ${VERSIONS.map((v) => linkRow(`Version ${v.n}`, link(`v=${v.n}`))).join('')}
-      </details>
+      <h2>2 · The link for your students</h2>
+      <p>It carries your script, so the recordings go to your sheet. Everyone takes the same exam, and there is no limit: as
+        many students as you want, at the same time or not. Each one writes their full name and starts.</p>
+      ${linkRow('Students', link())}
     </section>
     <section class="card">
       <h2>3 · Go through the exam</h2>
-      <p>See every step as the students see it — the directions, the texts, the picture, the graph, each question and each
+      <p>See every step as the students see it — the directions, the texts, the picture, the programme, each question and each
         clock — in any order, with the clock and the voice. Nothing is recorded or sent.</p>
       <p><a class="btn primary" href="#preview">Open the preview</a></p>
     </section>
     <section class="card">
-      <h2>4 · The ${VERSIONS.length} versions</h2>
-      <p class="muted small">One for each article. Scored with the course’s scoring guide (the «Rubric» tab of your sheet),
-        ${TOTAL_POINTS} points in all: Questions 1–2 together, both readings, 5 for pronunciation (in Question 1’s score) and 5
-        for stress and intonation (in Question 2’s); Question 3, 10 (4 + 3 + 3); Questions 4–6, 5 each; Questions 7–9, 3 each;
-        Questions 10 and 11, 5 each.</p>
-      ${VERSIONS.map(versionHtml).join('')}
+      <h2>4 · The exam and its ${ARTICLES.length} articles</h2>
+      <p class="muted small">Each question comes from a different article, and the programme of Questions 7–9 has a talk from
+        six of them, so all ${ARTICLES.length} articles are in the exam. Scored with the course’s scoring guide (the «Rubric» tab
+        of your sheet), ${TOTAL_POINTS} points in all: Questions 1–2 together, both readings, 5 for pronunciation (in Question 1’s
+        score) and 5 for stress and intonation (in Question 2’s); Question 3, 10 (4 + 3 + 3); Questions 4–6, 5 each; Questions
+        7–9, 3 each; Questions 10 and 11, 5 each.</p>
+      ${articlesHtml()}
+      ${examHtml()}
     </section>
     <section class="card">
       <h2>5 · Try it</h2>
       <p>Try the whole exam with its real clocks (about ${minutes} minutes); your recordings go to your sheet like a student’s,
-        marked <i>demo</i>. A demo doesn’t use up a version.</p>
-      <p class="row">${VERSIONS.map((v) => `<a class="btn ghost small" href="${esc(link(`demo=1&v=${v.n}`))}">Version ${v.n}</a>`).join('')}</p>
+        marked <i>demo</i>.</p>
+      <p><a class="btn ghost" href="${esc(link('demo=1'))}">Try the exam</a></p>
     </section>
   </main>`;
 }
 
 // ─── teacher access ─────────────────────────────────────────────────────────
-// The teacher pages show every version, so students get a code screen first.
+// The teacher pages show the whole exam, so students get a code screen first.
 // The code opens them for this tab only (sessionStorage).
 
 const UNLOCK = 'speakingfull.teacher';
@@ -688,7 +649,7 @@ function renderCode(error = '') {
     <form class="card code-card" data-code novalidate>
       <p class="eyebrow">Teacher</p>
       <h1>Teacher access</h1>
-      <p class="muted">Write the teacher’s code to set up the exam and to go through its versions.</p>
+      <p class="muted">Write the teacher’s code to set up the exam and to go through it.</p>
       <label>Code<input name="code" inputmode="numeric" autocomplete="off" maxlength="12" autofocus></label>
       <p class="form-error" data-error role="alert">${esc(error)}</p>
       <div class="row"><button class="btn primary" type="submit">Enter</button><a class="btn ghost" href="#">Back</a></div>
@@ -698,16 +659,16 @@ function renderCode(error = '') {
 }
 
 // ─── teacher preview ────────────────────────────────────────────────────────
-// Every step of a version, as the students see it, in any order: nothing is
+// Every step of the exam, as the students see it, in any order: nothing is
 // recorded or sent.
 
-const PREVIEW = { version: VERSIONS[0].n, steps: timeline(VERSIONS[0].n, 1), at: 0, clock: null };
+const PREVIEW = { steps: timeline(1), at: 0, clock: null };
 
 // A short name for a step, for its button.
 function stepName(step) {
   if (step.type === 'intro') return 'Introduction';
   if (step.type === 'part') return 'Directions';
-  if (step.type === 'prep') return step.part === 'info' ? 'Read the graph' : step.part === 'read' ? `Prepare ${step.question}` : 'Prepare';
+  if (step.type === 'prep') return step.part === 'info' ? 'Read the programme' : step.part === 'read' ? `Prepare ${step.question}` : 'Prepare';
   if (step.type === 'say') {
     if (step.narrator) return step.part === 'info' ? 'Caller' : 'Interviewer';
     return step.question ? `Question ${step.question}` : step.message ? 'Message' : 'Topic';
@@ -720,13 +681,11 @@ function renderPreview() {
   P.clock?.stop();
   P.clock = null;
   stopSpeaking();
-  const v = versionOf(P.version);
+  const v = EXAM;
   const step = P.steps[P.at];
   const first = (part) => P.steps.findIndex((s) => s.part === part);
   const chip = (label, go, now, title = label) =>
     `<button type="button" class="pv-step${now ? ' now' : ''}" data-pv-go="${go}" title="${esc(title)}" aria-current="${now ? 'true' : 'false'}">${esc(label)}</button>`;
-  const versions = `<div class="pv-group"><span class="pv-group-label">Version</span>${VERSIONS.map((x) =>
-    `<button type="button" class="pv-step${x.n === P.version ? ' now' : ''}" data-pv-version="${x.n}" aria-current="${x.n === P.version ? 'true' : 'false'}">${x.n}</button>`).join('')}</div>`;
   const parts = `<div class="pv-group pv-readings"><span class="pv-group-label">Parts</span>${chip('Intro', 0, step.type === 'intro', 'Introduction')}${PART_ORDER.map((id) =>
     chip(PARTS[id].label, first(id), step.part === id, PARTS[id].title)).join('')}</div>`;
   const mine = step.part ? P.steps.map((s, i) => [s, i]).filter(([s]) => s.part === step.part) : [];
@@ -741,10 +700,10 @@ function renderPreview() {
         <span class="progress-label">${esc(progressLabel(step))}</span>
         <span class="progress-bars" aria-hidden="true">${RESPONSES.map((x) => `<i class="${x.id === current ? 'now' : ''}"></i>`).join('')}</span>
       </div>
-      <div class="who"><span class="pv-badge">Teacher preview · Version ${P.version}</span></div>
+      <div class="who"><span class="pv-badge">Teacher preview</span></div>
     </header>
     <nav class="pv-bar" aria-label="Steps of the exam">
-      <div class="pv-steps">${versions}${parts}${steps}</div>
+      <div class="pv-steps">${parts}${steps}</div>
       <div class="pv-actions">
         <button type="button" class="btn small" data-pv-prev ${P.at === 0 ? 'disabled' : ''}>← Previous</button>
         <button type="button" class="btn small" data-pv-next ${P.at === P.steps.length - 1 ? 'disabled' : ''}>Next →</button>
@@ -755,7 +714,7 @@ function renderPreview() {
       <p class="pv-note">${esc(step.part ? `${PARTS[step.part].label} · ${stepName(step)}` : 'Introduction')} · step ${P.at + 1} of ${P.steps.length}. Nothing is recorded or sent in the preview. Use ← → to move.</p>
     </nav>
     <main class="stage-main">
-      <section class="task" data-task>${taskHtml(step, v, `Version ${P.version}`)}</section>
+      <section class="task" data-task>${taskHtml(step, v, 'Teacher preview')}</section>
       <aside class="clock-panel">
         ${clockHtml()}
         ${step.type === 'response' ? `<div class="rec"><span class="rec-dot"></span><b>Recording</b><span class="muted small">(not in the preview)</span></div>` : ''}
@@ -781,14 +740,6 @@ function previewGo(i) {
   PREVIEW.at = Math.max(0, Math.min(PREVIEW.steps.length - 1, i));
   renderPreview();
   window.scrollTo({ top: 0 });
-}
-
-// The same place in another version (every version has the same steps).
-function previewVersion(n) {
-  if (!versionOf(n)) return;
-  PREVIEW.version = versionOf(n).n;
-  PREVIEW.steps = timeline(PREVIEW.version, 1);
-  previewGo(PREVIEW.at);
 }
 
 function previewClock(button) {
@@ -834,7 +785,6 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
   if (t.matches('[data-pv-go]')) previewGo(Number(t.dataset.pvGo));
-  else if (t.matches('[data-pv-version]')) previewVersion(Number(t.dataset.pvVersion));
   else if (t.matches('[data-pv-prev]')) previewGo(PREVIEW.at - 1);
   else if (t.matches('[data-pv-next]')) previewGo(PREVIEW.at + 1);
   else if (t.matches('[data-pv-say]')) {
@@ -913,16 +863,14 @@ function start() {
     return location.hash === '#preview' ? renderPreview() : renderTeacher();
   }
   const saved = savedSession();
-  // A session of a version that is no longer in the exam starts again.
-  if (saved && !versionOf(saved.version)) clearSession();
-  else if (saved && !saved.finished) {
-    S = { ...saved, steps: timeline(saved.version) };
+  if (saved && !saved.finished) {
+    S = { ...saved, steps: timeline() };
     S.stepIndex = resumeIndex(S.steps, S.done, saved.stepIndex || 0);
     S.resumed = (S.resumed || 0) + 1;
     persist();
     return renderCheck(true);
   } else if (saved?.finished) {
-    S = { ...saved, steps: timeline(saved.version) };
+    S = { ...saved, steps: timeline() };
     return renderDone();
   }
   renderStart();

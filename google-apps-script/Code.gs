@@ -3,9 +3,9 @@
  *
  * Recibe las grabaciones del examen oral completo (Questions 1–11, formato
  * TOEIC Speaking) y las guarda en tu Google Drive, con una fila por respuesta
- * en esta planilla para que pongas la nota. Le da a cada estudiante una de las
- * 14 versiones (una por artículo) que nadie más tiene, y la anota en la hoja
- * «Versions».
+ * en esta planilla para que pongas la nota. Es un solo examen para todos, sin
+ * límite de estudiantes, y cada pregunta sale de uno de los 14 artículos: la
+ * columna «Article» de Responses dice de cuál, y la hoja «Articles» los lista.
  *
  * Instalación (una vez):
  *   1. Creá una planilla nueva (sheets.new) → Extensiones → Apps Script.
@@ -14,73 +14,78 @@
  *   4. Implementar → Nueva implementación → Aplicación web · Ejecutar como: Yo ·
  *      Quién tiene acceso: Cualquier persona → copiá la URL que termina en /exec.
  *   5. Pasale la URL a quien arma la página (o pegala en …/#teacher y guardá).
- * Si cambiás este código: Implementar → Administrar implementaciones → ✏ →
- * Nueva versión.
+ * Si cambiás este código: ejecutá «setup» otra vez y después Implementar →
+ * Administrar implementaciones → ✏ → Nueva versión.
  */
 
 const APP = 'Speaking Test';
-const VERSION = 4;
+const VERSION = 5;
 const ROOT_FOLDER = 'Speaking Test — Recordings';
 /* exam:start */
-/* The recorded answers (id, label, highest score, how to score) and the article of each version.
-   Made from js/format.js and js/versions.js: npm run gs. */
+/* The recorded answers (id, label, highest score, how to score, the articles it comes from) and
+   the 14 articles (number, title, source, where in the exam). Made from js/format.js and js/exam.js:
+   npm run gs. */
 const ANSWERS = [
-  ["q1","Question 1",5,"Questions 1–2, both readings: pronunciation and intelligibility."],
-  ["q2","Question 2",5,"Questions 1–2, both readings: stress, intonation, rhythm, and pausing."],
-  ["q3","Question 3",10,"Relevant details and task fulfillment (0–4) + delivery, fluency, and intelligibility (0–3) + vocabulary and grammatical structures (0–3)."],
-  ["q4","Question 4",5,""],
-  ["q5","Question 5",5,""],
-  ["q6","Question 6",5,""],
-  ["q7","Question 7",3,""],
-  ["q8","Question 8",3,""],
-  ["q9","Question 9",3,""],
-  ["q10","Question 10",5,""],
-  ["q11","Question 11",5,""],
+  ["q1","Question 1",5,"Questions 1–2, both readings: pronunciation and intelligibility.","4"],
+  ["q2","Question 2",5,"Questions 1–2, both readings: stress, intonation, rhythm, and pausing.","5"],
+  ["q3","Question 3",10,"Relevant details and task fulfillment (0–4) + delivery, fluency, and intelligibility (0–3) + vocabulary and grammatical structures (0–3).","7"],
+  ["q4","Question 4",5,"","2"],
+  ["q5","Question 5",5,"","1"],
+  ["q6","Question 6",5,"","13"],
+  ["q7","Question 7",3,"","6"],
+  ["q8","Question 8",3,"","10"],
+  ["q9","Question 9",3,"","8 and 9"],
+  ["q10","Question 10",5,"","11"],
+  ["q11","Question 11",5,"","3"],
 ];
 const ARTICLES = [
-  "‘It keeps growing’: the tent camp that stands against Spain’s housing crisis (The Guardian, 29 September 2026)",
-  "‘I’m screwed’: young adults forced by EU housing crisis to live with parents (The Guardian, 21 May 2024)",
-  "AI threatens democracy. But we are not powerless: here’s how to fight back (The Guardian, 16 October 2026)",
-  "We are teaching children maths they will never use. Isn’t it better to help them speak fluently? (The Guardian, 16 October 2026)",
-  "Britain is addicted to prisons. Our crumbling probation service proves they don’t work (The Guardian, 16 October 2026)",
-  "The scandal of food waste – and how we can stop it (The Guardian, 8 October 2024)",
-  "‘I have no neighbours’: overtourism pushes residents in Spain and Portugal to the limit (The Guardian, 25 January 2025)",
-  "‘The way universities are run is making us ill’: inside the student mental health crisis (The Guardian, 27 September 2019)",
-  "Japan’s September surge in student suicides: What are the key drivers? (The Japan Times, 23 September 2026)",
-  "School phone bans alone do not improve grades or wellbeing, says UK study (The Guardian, 5 February 2025)",
-  "Do you remember your first crappy job? Today’s young people would wish for half your luck (The Guardian, 20 February 2026)",
-  "Burnt out: is the exhausting cult of productivity finally over? (The Guardian, 22 April 2021)",
-  "‘Where do they expect us to go?’ Life at one Bay Area encampment before eviction (The Guardian, 5 May 2022)",
-  "How do we know that the climate crisis is to blame for extreme weather? (The Guardian, 18 November 2024)",
+  [1,"‘It keeps growing’: the tent camp that stands against Spain’s housing crisis","Ashifa Kassam · The Guardian, 29 September 2026","Question 5"],
+  [2,"‘I’m screwed’: young adults forced by EU housing crisis to live with parents","Clea Skopeliti · The Guardian, 21 May 2024","Question 4"],
+  [3,"AI threatens democracy. But we are not powerless: here’s how to fight back","Carine Fouteau · The Guardian, 16 October 2026","Question 11"],
+  [4,"We are teaching children maths they will never use. Isn’t it better to help them speak fluently?","Simon Jenkins · The Guardian, 16 October 2026","Question 1"],
+  [5,"Britain is addicted to prisons. Our crumbling probation service proves they don’t work","Polly Toynbee · The Guardian, 16 October 2026","Question 2"],
+  [6,"The scandal of food waste – and how we can stop it","Julian Baggini · The Guardian, 8 October 2024","Question 7"],
+  [7,"‘I have no neighbours’: overtourism pushes residents in Spain and Portugal to the limit","Ashifa Kassam · The Guardian, 25 January 2025","Question 3"],
+  [8,"‘The way universities are run is making us ill’: inside the student mental health crisis","Samira Shackle · The Guardian, 27 September 2019","Question 9"],
+  [9,"Japan’s September surge in student suicides: What are the key drivers?","Mai Yoshikawa · The Japan Times, 23 September 2026","Question 9"],
+  [10,"School phone bans alone do not improve grades or wellbeing, says UK study","Matthew Weaver · The Guardian, 5 February 2025","Question 8"],
+  [11,"Do you remember your first crappy job? Today’s young people would wish for half your luck","Gaby Hinsliff · The Guardian, 20 February 2026","Question 10"],
+  [12,"Burnt out: is the exhausting cult of productivity finally over?","Zoe Williams · The Guardian, 22 April 2021","Questions 7–9 (on the programme)"],
+  [13,"‘Where do they expect us to go?’ Life at one Bay Area encampment before eviction","Maanvi Singh · The Guardian, 5 May 2022","Question 6"],
+  [14,"How do we know that the climate crisis is to blame for extreme weather?","Damian Carrington · The Guardian, 18 November 2024","Questions 7–9 (on the programme)"],
 ];
 /* exam:end */
-const VERSION_COUNT = ARTICLES.length;
 const QUESTIONS = ANSWERS.map(function (a) { return a[0]; });
 const LABELS = {};
 const MAX = {};
 const SCORING = {};
-ANSWERS.forEach(function (a) { LABELS[a[0]] = a[1]; MAX[a[0]] = a[2]; SCORING[a[0]] = a[3] || ''; });
+const SOURCE = {};
+ANSWERS.forEach(function (a) {
+  LABELS[a[0]] = a[1]; MAX[a[0]] = a[2]; SCORING[a[0]] = a[3] || ''; SOURCE[a[0]] = a[4] || '';
+});
 const TOTAL = ANSWERS.reduce(function (n, a) { return n + a[2]; }, 0);
+/* Every student takes the same exam: it has all the articles. */
+const ALL_ARTICLES = '1–' + ARTICLES.length;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
 const SHEETS = {
   exams: {
     name: 'Exams',
     headers: [
-      'Started', 'Student', 'Version', 'Status', 'Answers', 'Finished',
+      'Started', 'Student', 'Articles', 'Status', 'Answers', 'Finished',
       'Left the page', 'Restarts', 'Total (of ' + TOTAL + ')', 'Folder', 'Attempt',
     ],
   },
   responses: {
     name: 'Responses',
     headers: [
-      'Recorded', 'Student', 'Version', 'Question', 'Prompt',
+      'Recorded', 'Student', 'Article', 'Question', 'Prompt',
       'Seconds', 'Recording', 'Score', 'Out of', 'Comments', 'Attempt',
     ],
   },
-  versions: {
-    name: 'Versions',
-    headers: ['Given', 'Student', 'Version', 'Article'],
+  articles: {
+    name: 'Articles',
+    headers: ['Article', 'Title', 'Source', 'In the exam'],
   },
   rubric: {
     name: 'Rubric',
@@ -88,9 +93,10 @@ const SHEETS = {
     get headers() { return ['Score'].concat(RUBRIC.map(function (c) { return c[0]; })); },
   },
 };
-const EX = { version: 3, status: 4, answers: 5, finished: 6, left: 7, restarts: 8, total: 9, folder: 10, attempt: 11 };
-const RE = { label: 4, recording: 7, score: 8, max: 9, attempt: 11 };
-const VE = { student: 2, version: 3 };
+/* Exams and Responses keep the columns of the exam with 14 versions, where version n
+   was all from article n: the rows of that exam stay right where they are. */
+const EX = { articles: 3, status: 4, answers: 5, finished: 6, left: 7, restarts: 8, total: 9, folder: 10, attempt: 11 };
+const RE = { article: 3, label: 4, recording: 7, score: 8, max: 9, attempt: 11 };
 
 /* ✂ */
 
@@ -180,9 +186,10 @@ function setup() {
     Object.keys(SHEETS).forEach(function (k) {
       sheet_(k).getRange(1, 1, 1, SHEETS[k].headers.length).setValues([SHEETS[k].headers]).setFontWeight('bold');
     });
+    reference_('articles', ARTICLES);
     reference_('rubric', rubricRows_());
     rootFolder_();
-    const msg = 'Listo: hojas Exams, Responses, Versions y Rubric, y la carpeta «' + ROOT_FOLDER +
+    const msg = 'Listo: hojas Exams, Responses, Articles y Rubric, y la carpeta «' + ROOT_FOLDER +
       '» en tu Drive. Ahora implementá la aplicación web.';
     Logger.log(msg);
     return msg;
@@ -195,13 +202,14 @@ function onOpen() {
 
 function doGet() {
   const name = SpreadsheetApp.getActiveSpreadsheet().getName();
-  return json_({ ok: true, app: APP, sheet: name, version: VERSION, versions: VERSION_COUNT });
+  return json_({ ok: true, app: APP, sheet: name, version: VERSION, articles: ARTICLES.length });
 }
 
 function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (data.type === 'version') return json_(withLock_(function () { return version_(data); }));
+    /* A page from before: it asked for one of the 14 versions. */
+    if (data.type === 'version') throw new Error('The exam has changed. Reload the page to get it.');
     if (data.type === 'start') return json_(withLock_(function () { return start_(data); }));
     if (data.type === 'recording') return json_(recording_(data));
     if (data.type === 'finish') return json_(withLock_(function () { return finish_(data); }));
@@ -211,49 +219,9 @@ function doPost(e) {
   }
 }
 
-/* ─── requests ─── */
-
-/* Each student gets a version no one else has (by chance among those left), and the
-   same name always gets the same one. A version link asks for its version: it is given
-   and written down even if someone else has it. The «Versions» tab is the list: delete
-   a row to free a version, or clear the tab to start again with another group. */
-function version_(d) {
-  const student = String(d.student || '').trim().slice(0, 80);
-  if (!student) throw new Error('Falta el nombre.');
-  const key = nameKey_(student);
-  const sheet = sheet_('versions');
-  const last = sheet.getLastRow();
-  const rows = last > 1 ? sheet.getRange(2, 1, last - 1, SHEETS.versions.headers.length).getValues() : [];
-  const used = {};
-  let mine = 0;
-  rows.forEach(function (r) {
-    const n = Number(r[VE.version - 1]);
-    if (!(n >= 1 && n <= VERSION_COUNT)) return;
-    used[n] = true;
-    if (nameKey_(r[VE.student - 1]) === key) mine = n;
-  });
-  if (mine) return { ok: true, version: mine, again: true };
-  const asked = Math.floor(Number(d.asked));
-  let n = asked >= 1 && asked <= VERSION_COUNT ? asked : 0;
-  if (!n) {
-    const free = [];
-    for (let i = 1; i <= VERSION_COUNT; i++) if (!used[i]) free.push(i);
-    if (!free.length) {
-      return { ok: false, error: 'All ' + VERSION_COUNT + ' versions have been given out. Please ask your teacher.' };
-    }
-    n = free[Math.floor(Math.random() * free.length)];
-  }
-  sheet.appendRow([new Date(), text_(student), n, ARTICLES[n - 1]]);
-  return { ok: true, version: n };
-}
-
-/* «Ana Pérez», «ana perez » and «ANA PEREZ» are the same student. */
-function nameKey_(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
 /* ✂ */
+
+/* ─── requests ─── */
 
 function start_(d) {
   const who = person_(d);
@@ -264,7 +232,7 @@ function start_(d) {
   sheet.appendRow([
     date_(d.startedAt),
     text_(who.student),
-    who.version,
+    ALL_ARTICLES,
     d.demo ? 'demo' : 'started',
     0,
     '',
@@ -324,7 +292,7 @@ function recording_(d) {
     sheet.appendRow([
       date_(d.recordedAt),
       text_(who.student),
-      who.version,
+      SOURCE[d.qid],
       label,
       text_(String(d.prompt || '').slice(0, 2000)),
       Math.round(Number(d.durationSec) || 0),
@@ -353,8 +321,7 @@ function person_(d) {
   if (!/^[\w-]{6,40}$/.test(attempt)) throw new Error('Intento inválido.');
   const student = String(d.student || '').trim().slice(0, 80);
   if (!student) throw new Error('Falta el nombre.');
-  const v = Math.floor(Number(d.version));
-  return { attempt: attempt, student: student, version: v >= 1 && v <= VERSION_COUNT ? v : '' };
+  return { attempt: attempt, student: student };
 }
 
 /* The score cell only takes a number from 0 to the highest score of its
@@ -374,7 +341,7 @@ function scoreRule_(range, max, scoring) {
   }
 }
 
-/* The Rubric tab is rewritten each time setup runs. */
+/* The Articles and Rubric tabs are rewritten each time setup runs. */
 function reference_(key, rows) {
   const sheet = sheet_(key);
   const headers = SHEETS[key].headers;
@@ -466,11 +433,10 @@ function childFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
-/* Speaking Test — Recordings / <student> · V<version> · <attempt> */
+/* Speaking Test — Recordings / <student> · <attempt> */
 function studentFolder_(who) {
   const name = who.student.replace(/[\\/:*?"<>|]/g, '-');
-  const version = who.version ? ' · V' + who.version : '';
-  return childFolder_(rootFolder_(), name + version + ' · ' + who.attempt.slice(-6));
+  return childFolder_(rootFolder_(), name + ' · ' + who.attempt.slice(-6));
 }
 
 function withLock_(fn) {

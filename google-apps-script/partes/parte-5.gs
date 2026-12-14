@@ -7,8 +7,7 @@ function person_(d) {
   if (!/^[\w-]{6,40}$/.test(attempt)) throw new Error('Intento inválido.');
   const student = String(d.student || '').trim().slice(0, 80);
   if (!student) throw new Error('Falta el nombre.');
-  const v = Math.floor(Number(d.version));
-  return { attempt: attempt, student: student, version: v >= 1 && v <= VERSION_COUNT ? v : '' };
+  return { attempt: attempt, student: student };
 }
 
 /* The score cell only takes a number from 0 to the highest score of its
@@ -28,7 +27,7 @@ function scoreRule_(range, max, scoring) {
   }
 }
 
-/* The Rubric tab is rewritten each time setup runs. */
+/* The Articles and Rubric tabs are rewritten each time setup runs. */
 function reference_(key, rows) {
   const sheet = sheet_(key);
   const headers = SHEETS[key].headers;

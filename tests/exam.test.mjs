@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import {
   PARTS, PART_ORDER, RESPONSES, CRITERIA, READ, PICTURE, INTERVIEW, INFO, SOLUTION, OPINION, TOTAL_POINTS,
   buildTimeline, timedSeconds, aboutMinutes, responseOf, solutionSpoken, resumeIndex,
 } from '../js/format.js';
-import { VERSIONS, versionOf, pickVersion, barValue, infoText } from '../js/versions.js';
+import { EXAM, ARTICLES, SOURCES, articleOf, inExam, sourceText } from '../js/exam.js';
 import { fmt } from '../js/clock.js';
 
 const repeated = (list) => list.filter((x, i) => list.indexOf(x) !== i);
 const words = (s) => s.match(/[A-Za-zÀ-ÿ0-9’'€£$%,.-]+/g) || [];
-const steps = (v = VERSIONS[0], opts) => buildTimeline(v, opts);
+const steps = (opts) => buildTimeline(EXAM, opts);
 
 test('the whole test: Questions 1–11 with the clocks of the ETS sample test', () => {
   assert.deepEqual(READ, { prep: 45, response: 45 });
@@ -19,23 +19,20 @@ test('the whole test: Questions 1–11 with the clocks of the ETS sample test', 
   assert.deepEqual(INFO, { read: 30, responses: [15, 15, 30] });
   assert.deepEqual(SOLUTION, { prep: 30, response: 60 });
   assert.deepEqual(OPINION, { prep: 15, response: 60 });
-  for (const v of VERSIONS) {
-    const s = steps(v);
-    assert.deepEqual(
-      s.filter((x) => x.seconds).map((x) => `${x.type}:${x.id || x.part}:${x.seconds}`),
-      [
-        'prep:read:45', 'response:q1:45', 'prep:read:45', 'response:q2:45',
-        'prep:picture:30', 'response:q3:45',
-        'response:q4:15', 'response:q5:15', 'response:q6:30',
-        'prep:info:30', 'response:q7:15', 'response:q8:15', 'response:q9:30',
-        'prep:solution:30', 'response:q10:60',
-        'prep:opinion:15', 'response:q11:60',
-      ],
-      `version ${v.n}`,
-    );
-    assert.equal(timedSeconds(s), 570);
-    assert.deepEqual(s.filter((x) => x.type === 'response').map((x) => x.id), RESPONSES.map((r) => r.id));
-  }
+  const s = steps();
+  assert.deepEqual(
+    s.filter((x) => x.seconds).map((x) => `${x.type}:${x.id || x.part}:${x.seconds}`),
+    [
+      'prep:read:45', 'response:q1:45', 'prep:read:45', 'response:q2:45',
+      'prep:picture:30', 'response:q3:45',
+      'response:q4:15', 'response:q5:15', 'response:q6:30',
+      'prep:info:30', 'response:q7:15', 'response:q8:15', 'response:q9:30',
+      'prep:solution:30', 'response:q10:60',
+      'prep:opinion:15', 'response:q11:60',
+    ],
+  );
+  assert.equal(timedSeconds(s), 570);
+  assert.deepEqual(s.filter((x) => x.type === 'response').map((x) => x.id), RESPONSES.map((r) => r.id));
   assert.deepEqual(PART_ORDER, ['read', 'picture', 'interview', 'info', 'solution', 'opinion']);
   assert.deepEqual(steps().filter((x) => x.type === 'part').map((x) => x.part), PART_ORDER);
 });
@@ -69,7 +66,7 @@ test('the directions say the same clocks, and what is heard but not seen', () =>
   const s = steps();
   assert.match(s[0].say, /^This is the Speaking test\. This test includes 11 questions that measure different aspects of your speaking ability\. The test lasts approximately \d+ minutes\. For each type of question, you will be given specific directions, including the time allowed for preparation and speaking\. It is to your advantage to say as much as you can in the time allowed\. It is also important that you speak clearly and that you answer each question according to the directions\./);
   assert.ok(s[0].say.includes(`approximately ${aboutMinutes(s)} minutes`));
-  for (const v of VERSIONS) assert.ok(aboutMinutes(steps(v)) >= 15 && aboutMinutes(steps(v)) <= 20, `version ${v.n}: ${aboutMinutes(steps(v))} minutes`);
+  assert.ok(aboutMinutes(s) >= 15 && aboutMinutes(s) <= 20, `${aboutMinutes(s)} minutes`);
 });
 
 test('the table of the general directions: each task and what it is evaluated on', () => {
@@ -82,8 +79,8 @@ test('the table of the general directions: each task and what it is evaluated on
 });
 
 test('Questions 1–2 and 3: the text or the picture comes with its clock', () => {
-  const v = VERSIONS[2];
-  const s = steps(v);
+  const v = EXAM;
+  const s = steps();
   const at = s.findIndex((x) => x.type === 'part' && x.part === 'read');
   assert.deepEqual(s.slice(at + 1, at + 5).map((x) => [x.type, x.question, x.say]), [
     ['prep', 1, 'Question 1. Begin preparing now.'],
@@ -99,8 +96,8 @@ test('Questions 1–2 and 3: the text or the picture comes with its clock', () =
 });
 
 test('Questions 4–6: the interviewer, then each question and its answer, with no preparation', () => {
-  const v = VERSIONS[4];
-  const s = steps(v);
+  const v = EXAM;
+  const s = steps();
   const at = s.findIndex((x) => x.type === 'part' && x.part === 'interview');
   assert.deepEqual(s.slice(at + 1, at + 8).map((x) => [x.type, x.question || (x.narrator ? 'interviewer' : '')]), [
     ['say', 'interviewer'], ['say', 4], ['response', 4], ['say', 5], ['response', 5], ['say', 6], ['response', 6],
@@ -114,8 +111,8 @@ test('Questions 4–6: the interviewer, then each question and its answer, with 
 });
 
 test('Questions 7–9: the reading clock, the caller, then each question (heard) and its answer', () => {
-  const v = VERSIONS[1];
-  const s = steps(v);
+  const v = EXAM;
+  const s = steps();
   const at = s.findIndex((x) => x.type === 'part' && x.part === 'info');
   assert.deepEqual(s.slice(at + 1, at + 9).map((x) => [x.type, x.question || (x.narrator ? 'caller' : '')]), [
     ['prep', ''], ['say', 'caller'], ['say', 7], ['response', 7], ['say', 8], ['response', 8], ['say', 9], ['response', 9],
@@ -127,8 +124,8 @@ test('Questions 7–9: the reading clock, the caller, then each question (heard)
 });
 
 test('Questions 10 and 11: heard and prepared before the answer', () => {
-  const v = VERSIONS[6];
-  const s = steps(v);
+  const v = EXAM;
+  const s = steps();
   const sol = s.findIndex((x) => x.type === 'part' && x.part === 'solution');
   assert.ok(s[sol].say.endsWith(solutionSpoken(v.solution)));
   assert.deepEqual(s.slice(sol + 1, sol + 4).map((x) => [x.type, x.say]), [
@@ -178,87 +175,84 @@ test('after a reload: back to the interrupted question; what left the screen is 
 });
 
 test('the quick demo shortens every clock but keeps at least 3 seconds', () => {
-  assert.deepEqual(steps(VERSIONS[0], { scale: 0.1 }).filter((x) => x.seconds).map((x) => x.seconds), [5, 5, 5, 5, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 6, 3, 6]);
-  assert.ok(steps(VERSIONS[0], { scale: 0.01 }).filter((x) => x.seconds).every((x) => x.seconds === 3));
+  assert.deepEqual(steps({ scale: 0.1 }).filter((x) => x.seconds).map((x) => x.seconds), [5, 5, 5, 5, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 6, 3, 6]);
+  assert.ok(steps({ scale: 0.01 }).filter((x) => x.seconds).every((x) => x.seconds === 3));
 });
 
-test('fourteen versions, one for each article, with everything the format needs', () => {
-  assert.equal(VERSIONS.length, 14);
-  assert.deepEqual(VERSIONS.map((v) => v.n), Array.from({ length: 14 }, (_, i) => i + 1));
-  for (const v of VERSIONS) {
-    const where = `version ${v.n}`;
-    assert.ok(v.article.title && v.article.outlet && v.article.author && /\d{4}$/.test(v.article.date), where);
-    // Two passages to read aloud, each short enough for 45 seconds.
-    assert.equal(v.read.length, 2, where);
-    for (const t of v.read) {
-      const n = words(t).length;
-      assert.ok(n >= 40 && n <= 80, `${where}: a text of ${n} words`);
-    }
-    // The article's picture, in the repository, with its credit.
-    const img = new URL(`../img/${v.picture.file}`, import.meta.url);
-    assert.ok(existsSync(img), `${where}: img/${v.picture.file}`);
-    assert.ok(statSync(img).size < 300 * 1024, `${where}: the picture is small enough`);
-    assert.equal(v.picture.file, `v${String(v.n).padStart(2, '0')}.jpg`);
-    assert.match(v.picture.credit, /^(Photograph|Illustration): /, where);
-    assert.ok(v.picture.alt.length > 20, where);
-    // The interview: its context and three questions.
-    assert.match(v.interview.narrator, /^Imagine that .+ telephone interview/, where);
-    assert.equal(v.interview.questions.length, 3, where);
-    // The graph, the caller and the three questions heard.
-    const info = v.info;
-    assert.ok(['table', 'bars'].includes(info.kind), where);
-    if (info.kind === 'table') assert.ok(info.rows.length >= 5 && info.rows.every((r) => r.length === 2 && r[0] && r[1]), where);
-    else {
-      assert.ok(info.rows.length >= 2 && info.rows.every(([label, ...vals]) => label && vals.length === info.series.length), where);
-      assert.ok(info.notes.length >= 2, where);
-    }
-    assert.ok(info.source.length > 10, where);
-    assert.match(info.narrator, /^Hi, /, where);
-    assert.equal(info.questions.length, 3, where);
-    // (An interview question can end with a request: “Tell me about it.”)
-    for (const q of v.interview.questions) assert.match(q, /\?( Tell me about (it|them)\.)?$/, q);
-    for (const q of info.questions) assert.match(q, /\?$/, q);
-    // The problem: a role, and a message from someone with a name who asks for a call back.
-    assert.match(v.solution.role, /^Respond as if you (work|are) .+\.$/, where);
-    assert.match(v.solution.message, /^Hi, this is [A-ZÁÉÍÓÚ][a-zá-ú]+ [A-Z][a-z]+(\s|\.)/, where);
-    assert.match(v.solution.message, /call me back/, where);
-    const m = words(v.solution.message).length;
-    assert.ok(m >= 60 && m <= 95, `${where}: the message has ${m} words`);
-    assert.match(v.opinion, /^Some people believe .+\?$/, where);
+test('one exam, with everything the format needs', () => {
+  // Two passages to read aloud, each short enough for 45 seconds.
+  assert.equal(EXAM.read.length, 2);
+  assert.notEqual(EXAM.read[0], EXAM.read[1]);
+  for (const t of EXAM.read) {
+    const n = words(t).length;
+    assert.ok(n >= 40 && n <= 80, `a text of ${n} words`);
   }
+  // The picture, in the repository, with its credit: the only picture the exam needs.
+  const img = new URL(`../img/${EXAM.picture.file}`, import.meta.url);
+  assert.ok(existsSync(img), `img/${EXAM.picture.file}`);
+  assert.ok(statSync(img).size < 300 * 1024, 'the picture is small enough');
+  assert.deepEqual(readdirSync(new URL('../img/', import.meta.url)), [EXAM.picture.file]);
+  assert.match(EXAM.picture.credit, /^(Photograph|Illustration): /);
+  assert.ok(EXAM.picture.alt.length > 20);
+  // The interview: its context and three questions.
+  assert.match(EXAM.interview.narrator, /^Imagine that .+ telephone interview/);
+  assert.equal(EXAM.interview.questions.length, 3);
+  for (const q of EXAM.interview.questions) assert.match(q, /\?$/, q);
+  // The programme: when and where, the talks in the order of the day (each with its speaker and its
+  // article; the welcome and the lunch break with neither), the caller and the three questions heard.
+  const info = EXAM.info;
+  assert.ok(info.title && info.when && info.note);
+  assert.ok(info.rows.length >= 6 && info.rows.length <= 10, `${info.rows.length} rows`);
+  for (const r of info.rows) {
+    assert.match(r.time, /^\d{1,2}:\d{2} [ap]\.m\.$/, r.time);
+    assert.ok(r.talk);
+    assert.equal(Boolean(r.speaker), Boolean(r.article), r.talk);
+  }
+  const minutes = info.rows.map(({ time }) => {
+    const [, h, m, ap] = time.match(/^(\d+):(\d+) ([ap])/);
+    return ((Number(h) % 12) + (ap === 'p' ? 12 : 0)) * 60 + Number(m);
+  });
+  assert.deepEqual(minutes, [...minutes].sort((a, b) => a - b));
+  assert.match(info.narrator, /^Hi, /);
+  assert.equal(info.questions.length, 3);
+  for (const q of info.questions) assert.match(q, /\?$/, q);
+  // The problem: a role, and a message from someone with a name who asks for a call back.
+  assert.match(EXAM.solution.role, /^Respond as if you (work|are) .+\.$/);
+  assert.match(EXAM.solution.message, /^Hi, this is [A-Z][a-z]+ [A-Z][a-z]+\./);
+  assert.match(EXAM.solution.message, /call me back/);
+  const m = words(EXAM.solution.message).length;
+  assert.ok(m >= 60 && m <= 95, `the message has ${m} words`);
+  assert.match(EXAM.opinion, /^Some people believe .+\?$/);
 });
 
-test('no two versions are alike', () => {
-  const all = (pick) => VERSIONS.flatMap(pick);
-  assert.deepEqual(repeated(all((v) => [v.article.title])), []);
-  assert.deepEqual(repeated(all((v) => v.read)), []);
-  assert.deepEqual(repeated(all((v) => [v.picture.file])), []);
-  assert.deepEqual(repeated(all((v) => [v.info.title])), []);
-  assert.deepEqual(repeated(all((v) => v.info.questions)), []);
-  assert.deepEqual(repeated(all((v) => [v.solution.role])), []);
-  assert.deepEqual(repeated(all((v) => [v.solution.message])), []);
-  assert.deepEqual(repeated(all((v) => [v.opinion])), []);
-});
-
-test('bars: values and how they are written', () => {
-  assert.deepEqual(barValue(27, '%'), { v: 27, text: '27%' });
-  assert.deepEqual(barValue(9250, '£'), { v: 9250, text: '£9,250' });
-  assert.deepEqual(barValue(12.21, '£'), { v: 12.21, text: '£12.21' });
-  assert.deepEqual(barValue(100, 'h'), { v: 100, text: '100 hours' });
-  assert.deepEqual(barValue({ v: 70, text: 'almost 70%' }, '%'), { v: 70, text: 'almost 70%' });
-  assert.match(infoText(VERSIONS[1].info), /^Working 25- to 34-year-olds living with their parents · Ireland: 2017 27%, 2022 40% · /);
-  assert.match(infoText(VERSIONS[0].info), / · Source: The Guardian, 29 September 2026$/);
-});
-
-test('the version a student gets: the one the link names, or one by chance', () => {
-  assert.equal(pickVersion('2'), 2);
-  assert.equal(pickVersion(14), 14);
-  assert.equal(versionOf('3').article.author, 'Carine Fouteau');
-  assert.equal(versionOf(15), null);
-  assert.equal(pickVersion(null, () => 0), 1);
-  assert.equal(pickVersion('99', () => 0.99), 14);
-  const got = new Set(Array.from({ length: 200 }, (_, i) => pickVersion(null, () => (i % 50) / 50)));
-  assert.equal(got.size, 14);
+test('each question comes from one of the 14 articles, a different one each time, and the exam has all 14', () => {
+  assert.deepEqual(ARTICLES.map((a) => a.n), Array.from({ length: 14 }, (_, i) => i + 1));
+  for (const a of ARTICLES) assert.ok(a.title && a.outlet && a.author && /^\d{1,2} [A-Z][a-z]+ \d{4}$/.test(a.date), `article ${a.n}`);
+  assert.deepEqual(repeated(ARTICLES.map((a) => a.title)), []);
+  // Every recorded answer comes from an article (Question 9, about two talks, from two).
+  assert.deepEqual(Object.keys(SOURCES), RESPONSES.map((r) => r.id));
+  for (const [id, ns] of Object.entries(SOURCES)) assert.ok(ns.length >= 1 && ns.every((n) => articleOf(n)), id);
+  assert.deepEqual(Object.entries(SOURCES).filter(([, ns]) => ns.length > 1).map(([id]) => id), ['q9']);
+  // No article is used by two questions.
+  assert.deepEqual(repeated(Object.values(SOURCES).flat()), []);
+  // Questions 7–9 ask about talks on the programme, each one from its article.
+  const talks = EXAM.info.rows.filter((r) => r.article);
+  assert.deepEqual(repeated(talks.map((r) => r.article)), []);
+  for (const id of ['q7', 'q8', 'q9']) {
+    for (const n of SOURCES[id]) assert.ok(talks.some((r) => r.article === n), `${id}: the talk of article ${n} is on the programme`);
+  }
+  // All 14 are in the exam: in a question, or as a talk on the programme.
+  const all = new Set([...Object.values(SOURCES).flat(), ...talks.map((r) => r.article)]);
+  assert.deepEqual([...all].sort((a, b) => a - b), ARTICLES.map((a) => a.n));
+  // Where each one is, as the teacher's sheet says it.
+  assert.equal(inExam(4), 'Question 1');
+  assert.equal(inExam(9), 'Question 9');
+  assert.equal(inExam(12), 'Questions 7–9 (on the programme)');
+  assert.ok(ARTICLES.every((a) => inExam(a.n)));
+  assert.equal(sourceText('q1'), '4');
+  assert.equal(sourceText('q9'), '8 and 9');
+  assert.equal(articleOf(3).author, 'Carine Fouteau');
+  assert.equal(articleOf(15), null);
 });
 
 test('the clock shows mm:ss and rounds up', () => {

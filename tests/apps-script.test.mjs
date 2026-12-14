@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { splitCode, stripMarkers, MAX_LINES } from '../scripts/split-gs.mjs';
-import { answerRows, articleNames } from '../scripts/exam-gs.mjs';
+import { answerRows, articleRows } from '../scripts/exam-gs.mjs';
 import { RESPONSES, TOTAL_POINTS } from '../js/format.js';
-import { VERSIONS } from '../js/versions.js';
+import { ARTICLES, sourceText } from '../js/exam.js';
 import { SCRIPT_VERSION, SCRIPT_APP } from '../js/config.js';
 
 const DIR = new URL('../google-apps-script/', import.meta.url);
@@ -129,17 +129,26 @@ function makeEnv(src = code) {
 }
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const who = { attempt: 'mg1abc-x7y8z9', student: 'Ana Pérez', version: 2 };
+const who = { attempt: 'mg1abc-x7y8z9', student: 'Ana Pérez' };
 const audio = Buffer.from('fake webm').toString('base64');
 
-test('setup makes the sheets, the rubric and the Drive folder', () => {
+test('setup makes the sheets, the articles, the rubric and the Drive folder', () => {
   const { ctx, sheets, folders } = makeEnv();
   assert.match(ctx.setup(), /Listo/);
-  assert.deepEqual([...sheets.keys()], ['Exams', 'Responses', 'Versions', 'Rubric']);
+  assert.deepEqual([...sheets.keys()], ['Exams', 'Responses', 'Articles', 'Rubric']);
   assert.deepEqual(sheets.get('Exams').data[0], [
-    'Started', 'Student', 'Version', 'Status', 'Answers', 'Finished', 'Left the page', 'Restarts', `Total (of ${TOTAL_POINTS})`, 'Folder', 'Attempt',
+    'Started', 'Student', 'Articles', 'Status', 'Answers', 'Finished', 'Left the page', 'Restarts', `Total (of ${TOTAL_POINTS})`, 'Folder', 'Attempt',
   ]);
-  assert.deepEqual(sheets.get('Versions').data[0], ['Given', 'Student', 'Version', 'Article']);
+  assert.deepEqual(sheets.get('Responses').data[0], [
+    'Recorded', 'Student', 'Article', 'Question', 'Prompt', 'Seconds', 'Recording', 'Score', 'Out of', 'Comments', 'Attempt',
+  ]);
+  // The articles: one row for each, and where it is in the exam.
+  const articles = sheets.get('Articles').data;
+  assert.deepEqual(articles[0], ['Article', 'Title', 'Source', 'In the exam']);
+  assert.equal(articles.length, 1 + ARTICLES.length);
+  assert.deepEqual(articles[4], [4, ARTICLES[3].title, 'Simon Jenkins · The Guardian, 16 October 2026', 'Question 1']);
+  assert.equal(articles[9][3], 'Question 9');
+  assert.equal(articles[12][3], 'Questions 7–9 (on the programme)');
   // The rubric: the course's scoring guide, a row for each score from 5 to 0 and a column for each criterion.
   const rubric = sheets.get('Rubric').data;
   assert.deepEqual(rubric.map((r) => r[0]), ['Score', '5', '4', '3', '2', '1', '0']);
@@ -165,12 +174,13 @@ test('setup makes the sheets, the rubric and the Drive folder', () => {
   assert.match(rubric[3][7], /^The response is a full, relevant, socially appropriate reply to the question\. In the case of Questions 7–9, information from the prompt is accurate\.\n• The delivery requires little listener effort\./);
   assert.match(rubric[1][8], /^The response successfully completes all parts of the task .* ALL of the following:\n• The speaker plays the appropriate role/);
   assert.match(rubric[1][9], /characterized by ALL of the following:\n• The speaker’s choice or opinion is supported/);
-  // Running setup again rewrites the rubric instead of adding rows twice.
+  // Running setup again rewrites the rubric and the articles instead of adding rows twice.
   ctx.setup();
   assert.equal(sheets.get('Rubric').data.length, 7);
+  assert.equal(sheets.get('Articles').data.length, 15);
   assert.ok(folders.has(ROOT));
   const info = JSON.parse(ctx.doGet().body);
-  assert.deepEqual(info, { ok: true, app: 'Speaking Test', sheet: 'Speaking Test 2026', version: 4, versions: 14 });
+  assert.deepEqual(info, { ok: true, app: 'Speaking Test', sheet: 'Speaking Test 2026', version: 5, articles: 14 });
   assert.equal(info.app, SCRIPT_APP, 'the Teacher page knows this script by its name');
   assert.ok(info.version >= SCRIPT_VERSION, 'the page works with this script');
 });
@@ -178,50 +188,60 @@ test('setup makes the sheets, the rubric and the Drive folder', () => {
 test('the exam in the script is the one on the page', () => {
   const { ctx } = makeEnv();
   assert.deepEqual(plain(vm.runInContext('ANSWERS', ctx)), answerRows(), 'run: npm run gs');
-  assert.deepEqual(plain(vm.runInContext('ARTICLES', ctx)), articleNames(), 'run: npm run gs');
+  assert.deepEqual(plain(vm.runInContext('ARTICLES', ctx)), articleRows(), 'run: npm run gs');
   assert.deepEqual(plain(vm.runInContext('QUESTIONS', ctx)), RESPONSES.map((r) => r.id));
   assert.equal(vm.runInContext('TOTAL', ctx), TOTAL_POINTS);
-  assert.equal(vm.runInContext('VERSION_COUNT', ctx), VERSIONS.length);
+  assert.deepEqual(plain(vm.runInContext('SOURCE', ctx)), Object.fromEntries(RESPONSES.map((r) => [r.id, sourceText(r.id)])));
+  assert.equal(vm.runInContext('ALL_ARTICLES', ctx), '1–14');
 });
 
-test('fourteen students get fourteen different versions; a fifteenth is told to ask the teacher', () => {
+test('no limit: any number of students take the same exam, at the same time or not, and again', () => {
+  const { post, sheets, files } = makeEnv();
+  const students = Array.from({ length: 60 }, (_, i) => ({ attempt: `class-${String(i).padStart(3, '0')}`, student: `Student ${i + 1}` }));
+  for (const s of students) assert.equal(post({ type: 'start', ...s }).ok, true);
+  for (const s of students) assert.equal(post({ type: 'recording', ...s, qid: 'q1', mime: 'audio/webm', audio }).ok, true);
+  // The same student again, another attempt: another row.
+  assert.equal(post({ type: 'start', attempt: 'class-again', student: 'Student 1' }).ok, true);
+  const exams = sheets.get('Exams').data.slice(1);
+  assert.equal(exams.length, 61);
+  assert.ok(exams.every((r) => r[2] === '1–14'), 'everyone has the same exam, with all the articles');
+  assert.equal(files.length, 60);
+  assert.equal(sheets.get('Versions'), undefined, 'no versions to give out');
+});
+
+test('a page from before, which asks for a version, is told to reload', () => {
   const { post, sheets } = makeEnv();
-  const names = Array.from({ length: VERSIONS.length }, (_, i) => `Student ${i + 1}`);
-  const got = names.map((student) => post({ type: 'version', student }).version);
-  assert.deepEqual([...got].sort((a, b) => a - b), VERSIONS.map((v) => v.n), 'each version once');
-  const rows = sheets.get('Versions').data.slice(1);
-  assert.deepEqual(rows.map((r) => [r[1], r[2]]), names.map((n, i) => [n, got[i]]));
-  assert.deepEqual(rows.map((r) => r[3]), got.map((n) => articleNames()[n - 1]), 'the article of each version');
-  const res = post({ type: 'version', student: 'Student 15' });
+  const res = post({ type: 'version', student: 'Ana' });
   assert.equal(res.ok, false);
-  assert.match(res.error, /All 14 versions have been given out\. Please ask your teacher\./);
+  assert.match(res.error, /^The exam has changed\. Reload the page to get it\.$/);
+  assert.equal(sheets.get('Versions'), undefined);
 });
 
-test('the same student always gets the same version, however the name is written', () => {
-  const { post, sheets } = makeEnv();
-  const first = post({ type: 'version', student: 'Ana Pérez' }).version;
-  for (const again of ['Ana Pérez', 'ana perez', ' ANA  PÉREZ ']) {
-    assert.deepEqual(post({ type: 'version', student: again }), { ok: true, version: first, again: true });
-  }
-  assert.equal(sheets.get('Versions').data.length, 2, 'written down once');
-});
-
-test('a version link gives its version; a freed version can be given again', () => {
-  const { post, sheets } = makeEnv();
-  assert.deepEqual(post({ type: 'version', student: 'Luis', asked: 5 }), { ok: true, version: 5 });
-  // Nobody else gets version 5 by chance.
-  for (let i = 0; i < 12; i++) assert.notEqual(post({ type: 'version', student: `Other ${i}` }).version, 5);
-  const left = post({ type: 'version', student: 'Last one' }).version;
-  assert.ok(left >= 1 && left <= 14 && left !== 5);
-  assert.equal(post({ type: 'version', student: 'One too many' }).ok, false);
-  // The teacher deletes a row on the «Versions» tab: that version is free again.
-  sheets.get('Versions').data.splice(1, 1);
-  assert.equal(post({ type: 'version', student: 'Late student' }).version, 5);
-  // A version that doesn't exist is not asked for: the student gets a free one.
-  const { post: post2 } = makeEnv();
-  const n = post2({ type: 'version', student: 'Mia', asked: 99 }).version;
-  assert.ok(n >= 1 && n <= 14);
-  assert.match(post2({ type: 'version', student: '  ' }).error, /Falta el nombre/);
+test('a sheet of the exam with 14 versions keeps its rows where they are, under the new names', () => {
+  const { ctx, post, sheets } = makeEnv();
+  const ss = ctx.SpreadsheetApp.getActiveSpreadsheet();
+  const oldExam = ['2026-11-30', 'Old Student', 7, 'finished', 11, '2026-11-30', 0, 0, '', 'https://drive/old', 'old-attempt'];
+  const oldAnswer = ['2026-11-30', 'Old Student', 7, 'Question 1', 'A text', 45, '', 4, 5, '', 'old-attempt'];
+  const exams = ss.insertSheet('Exams');
+  exams.appendRow(['Started', 'Student', 'Version', 'Status', 'Answers', 'Finished', 'Left the page', 'Restarts', 'Total (of 54)', 'Folder', 'Attempt']);
+  exams.appendRow(oldExam);
+  const responses = ss.insertSheet('Responses');
+  responses.appendRow(['Recorded', 'Student', 'Version', 'Question', 'Prompt', 'Seconds', 'Recording', 'Score', 'Out of', 'Comments', 'Attempt']);
+  responses.appendRow(oldAnswer);
+  ss.insertSheet('Versions').appendRow(['Given', 'Student', 'Version', 'Article']);
+  ctx.setup();
+  // Version n of that exam was all from article n: the column keeps its numbers under its new name.
+  assert.equal(sheets.get('Exams').data[0][2], 'Articles');
+  assert.equal(sheets.get('Responses').data[0][2], 'Article');
+  assert.deepEqual(sheets.get('Exams').data[1], oldExam);
+  assert.deepEqual(sheets.get('Responses').data[1], oldAnswer);
+  assert.deepEqual(sheets.get('Versions').data, [['Given', 'Student', 'Version', 'Article']], 'left as it was');
+  // A new exam goes in the same columns: the score where the old ones are, and its total adds them up the same way.
+  post({ type: 'start', ...who });
+  post({ type: 'recording', ...who, qid: 'q9', mime: 'audio/webm', audio });
+  const answer = sheets.get('Responses').data[2];
+  assert.deepEqual([answer[1], answer[2], answer[3], answer[8], answer[10]], ['Ana Pérez', '8 and 9', 'Question 9', 3, who.attempt]);
+  assert.equal(sheets.get('Exams').formulas.get('3,9'), '=IF(COUNTIFS(Responses!K:K,K3,Responses!H:H,"<>")=0,"",SUMIFS(Responses!H:H,Responses!K:K,K3))');
 });
 
 test('an exam: start, eleven answers in the student’s folder, finish', () => {
@@ -238,12 +258,13 @@ test('an exam: start, eleven answers in the student’s folder, finish', () => {
   assert.equal(again.duplicate, true);
   assert.equal(again.url, 'https://drive/file/7');
   assert.equal(files.length, 11);
-  assert.equal(files[0].folder, `${ROOT}/Ana Pérez · V2 · x7y8z9`);
+  assert.equal(files[0].folder, `${ROOT}/Ana Pérez · x7y8z9`);
   assert.deepEqual(files.map((f) => f.blob.name), RESPONSES.map((r) => `${r.label}.webm`));
   assert.equal(files[2].description, 'Prompt of q3');
   const responses = sheets.get('Responses');
   assert.equal(responses.data.length, 12);
-  assert.deepEqual(responses.data[1].slice(1, 6), ['Ana Pérez', 2, 'Question 1', 'Prompt of q1', 45]);
+  assert.deepEqual(responses.data[1].slice(1, 6), ['Ana Pérez', '4', 'Question 1', 'Prompt of q1', 45]);
+  assert.deepEqual(responses.data.slice(1).map((row) => row[2]), ['4', '5', '7', '2', '1', '13', '6', '10', '8 and 9', '11', '3'], 'the article of each answer');
   assert.deepEqual(responses.data.slice(1).map((row) => row[8]), [5, 5, 10, 5, 5, 5, 3, 3, 3, 5, 5], 'the highest score of each answer');
   assert.match(responses.formulas.get('2,7'), /^=HYPERLINK\("https:\/\/drive\/file\/0","▶ Listen"\)$/);
   // The score cells of Questions 1–3 say what goes in them.
@@ -261,7 +282,7 @@ test('an exam: start, eleven answers in the student’s folder, finish', () => {
 
   assert.equal(post({ type: 'finish', ...who, leftPage: 1, resumed: 0, finishedAt: '2026-11-25T15:25:00Z' }).ok, true);
   const exam = sheets.get('Exams').data[1];
-  assert.deepEqual([exam[1], exam[2], exam[3], exam[4], exam[6], exam[7], exam[10]], ['Ana Pérez', 2, 'finished', 11, 1, 0, who.attempt]);
+  assert.deepEqual([exam[1], exam[2], exam[3], exam[4], exam[6], exam[7], exam[10]], ['Ana Pérez', '1–14', 'finished', 11, 1, 0, who.attempt]);
   assert.match(exam[9], /^https:\/\/drive\//);
   // The total adds the scores of this attempt, and stays empty until one is given.
   assert.equal(sheets.get('Exams').formulas.get('2,9'), '=IF(COUNTIFS(Responses!K:K,K2,Responses!H:H,"<>")=0,"",SUMIFS(Responses!H:H,Responses!K:K,K2))');
@@ -271,7 +292,7 @@ test('an exam that never sent its start is added when it finishes', () => {
   const { post, sheets } = makeEnv();
   assert.equal(post({ type: 'finish', ...who, leftPage: 0, resumed: 2, finishedAt: '2026-11-25T15:25:00Z' }).ok, true);
   const exam = sheets.get('Exams').data[1];
-  assert.deepEqual([exam[1], exam[2], exam[3], exam[4], exam[7]], ['Ana Pérez', 2, 'finished', 0, 2]);
+  assert.deepEqual([exam[1], exam[2], exam[3], exam[4], exam[7]], ['Ana Pérez', '1–14', 'finished', 0, 2]);
 });
 
 test('a second folder with the same name is never made', () => {
@@ -293,16 +314,16 @@ test('a second folder with the same name is never made', () => {
   assert.equal(madeAtTop(), 2);
 });
 
-test('a demo is marked as one, and the version is a number or nothing', () => {
+test('a demo is marked as one; a version a page from before still sends is left out', () => {
   const { post, sheets, files } = makeEnv();
   post({ type: 'start', ...who, demo: true });
   assert.equal(sheets.get('Exams').data[1][3], 'demo');
-  assert.equal(sheets.get('Versions'), undefined, 'a demo uses no version');
   post({ type: 'start', ...who, attempt: 'mg1abc-cccccc', version: '=1+1' });
-  assert.equal(sheets.get('Exams').data[2][2], '');
-  post({ type: 'recording', ...who, attempt: 'mg1abc-cccccc', version: 'x', qid: 'q7', mime: 'audio/mp4', audio });
+  assert.equal(sheets.get('Exams').data[2][2], '1–14');
+  post({ type: 'recording', ...who, attempt: 'mg1abc-cccccc', version: 3, qid: 'q7', mime: 'audio/mp4', audio });
   assert.equal(files[0].folder, `${ROOT}/Ana Pérez · cccccc`);
   assert.equal(files[0].blob.name, 'Question 7.m4a');
+  assert.equal(sheets.get('Responses').data[1][2], '6');
 });
 
 test('the answer is saved even if the score rule can’t be set', () => {
@@ -324,12 +345,12 @@ test('bad requests are refused with a message', () => {
   assert.match(post({ type: 'recording', ...who, attempt: '../x', qid: 'q7', mime: 'audio/webm', audio }).error, /Intento inválido/);
   assert.match(post({ type: 'start', ...who, student: ' ' }).error, /Falta el nombre/);
   assert.match(post({ type: 'nope' }).error, /Pedido desconocido/);
-  // A name that looks like a formula stays text, on the exam and on the «Versions» tab.
+  // A name that looks like a formula stays text.
   const { post: post2, sheets } = makeEnv();
   post2({ type: 'start', ...who, student: '=IMPORTXML("x")' });
   assert.equal(sheets.get('Exams').data[1][1], '\'=IMPORTXML("x")');
-  post2({ type: 'version', student: '=IMPORTXML("x")' });
-  assert.equal(sheets.get('Versions').data[1][1], '\'=IMPORTXML("x")');
+  post2({ type: 'recording', ...who, student: '=IMPORTXML("x")', qid: 'q2', mime: 'audio/webm', audio });
+  assert.equal(sheets.get('Responses').data[1][1], '\'=IMPORTXML("x")');
 });
 
 test('the code still works if the editor joins its lines (only block comments)', () => {
@@ -350,6 +371,7 @@ test('the parts are the whole Code.gs, in order, and short', () => {
 test('the parts work one after the other, as the Apps Script editor loads them', () => {
   const { ctx, post } = makeEnv(splitCode(code).join('\n\n'));
   assert.match(ctx.setup(), /Listo/);
-  assert.equal(post({ type: 'version', student: 'Ana' }).ok, true);
   assert.equal(post({ type: 'start', ...who }).ok, true);
+  assert.equal(post({ type: 'recording', ...who, qid: 'q11', mime: 'audio/webm', audio }).ok, true);
+  assert.equal(post({ type: 'finish', ...who }).ok, true);
 });

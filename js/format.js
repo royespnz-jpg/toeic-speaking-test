@@ -1,13 +1,12 @@
 // The exam's format: the whole TOEIC® Speaking test, Questions 1 to 11, as in
-// the ETS sample test the teacher uses. What each version asks is in
-// versions.js (one version for each article); this file says how every
-// version runs.
+// the ETS sample test the teacher uses. What the exam asks is in exam.js (each
+// question from one of the teacher's 14 articles); this file says how it runs.
 //
 //   Questions 1–2   read a text aloud: 45 s to prepare, 45 s to read (each text)
 //   Question 3      describe a picture: 30 s to prepare, 45 s to speak
 //   Questions 4–6   respond to questions: no preparation; 15 s, 15 s and 30 s
-//   Questions 7–9   respond using information: 30 s to read the graph; 15 s, 15 s
-//                   and 30 s to answer. The graph stays on the screen; the
+//   Questions 7–9   respond using information: 30 s to read the programme; 15 s, 15 s
+//                   and 30 s to answer. The programme stays on the screen; the
 //                   questions are only heard.
 //   Question 10     propose a solution: 30 s to prepare, 60 s to speak
 //   Question 11     express an opinion: 15 s to prepare, 60 s to speak
@@ -143,16 +142,16 @@ export const solutionSpoken = (solution) =>
 //   say       – the interviewer, a question, the caller, the voice message or the topic: spoken
 //               (on the screen too, except the caller and the questions of Questions 7–9)
 //   prep      – time on the clock to read or to prepare: the text, the picture or the
-//               graph appears when the clock starts
+//               programme appears when the clock starts
 //   response  – the microphone records for `seconds`
-export function buildTimeline(version, { scale = 1 } = {}) {
+export function buildTimeline(exam, { scale = 1 } = {}) {
   const t = (s) => Math.max(3, Math.round(s * scale));
   const head = (id) => `${PARTS[id].label}. ${PARTS[id].title}. ${PARTS[id].directions}`;
   const steps = [{ type: 'intro', say: '' }];
 
   // Questions 1–2: each text appears when its clock starts and stays while it is read.
   steps.push({ type: 'part', part: 'read', say: head('read') });
-  version.read.forEach((text, i) => {
+  exam.read.forEach((text, i) => {
     const n = i + 1;
     steps.push({ type: 'prep', part: 'read', question: n, seconds: t(READ.prep), say: `Question ${n}. Begin preparing now.` });
     steps.push({ type: 'response', part: 'read', question: n, id: `q${n}`, seconds: t(READ.response), say: 'Begin reading aloud now.', prompt: text });
@@ -161,39 +160,39 @@ export function buildTimeline(version, { scale = 1 } = {}) {
   // Question 3: the picture appears when the clock starts and stays while it is described.
   steps.push({ type: 'part', part: 'picture', say: head('picture') });
   steps.push({ type: 'prep', part: 'picture', question: 3, seconds: t(PICTURE.prep), say: 'Begin preparing now.' });
-  steps.push({ type: 'response', part: 'picture', question: 3, id: 'q3', seconds: t(PICTURE.response), say: 'Begin speaking now.', prompt: `Describe the picture: ${version.picture.alt}.` });
+  steps.push({ type: 'response', part: 'picture', question: 3, id: 'q3', seconds: t(PICTURE.response), say: 'Begin speaking now.', prompt: `Describe the picture: ${exam.picture.alt}.` });
 
   // Questions 4–6: the interviewer, then each question (heard and shown) and its answer.
   steps.push({ type: 'part', part: 'interview', say: head('interview') });
-  steps.push({ type: 'say', part: 'interview', narrator: true, say: version.interview.narrator });
-  version.interview.questions.forEach((q, i) => {
+  steps.push({ type: 'say', part: 'interview', narrator: true, say: exam.interview.narrator });
+  exam.interview.questions.forEach((q, i) => {
     const n = 4 + i;
     steps.push({ type: 'say', part: 'interview', question: n, say: `Question ${n}. ${q}` });
     steps.push({ type: 'response', part: 'interview', question: n, id: `q${n}`, seconds: t(INTERVIEW.responses[i]), prompt: q });
   });
 
-  // Questions 7–9: the graph appears when its reading clock starts and stays to the end
+  // Questions 7–9: the programme appears when its reading clock starts and stays to the end
   // of the part; the caller and the questions are only heard.
   steps.push({ type: 'part', part: 'info', say: head('info') });
   steps.push({ type: 'prep', part: 'info', seconds: t(INFO.read), say: 'Begin reading now.', phase: 'Reading time', sub: 'Read', cue: 'Read the information.' });
-  steps.push({ type: 'say', part: 'info', narrator: true, say: version.info.narrator });
-  version.info.questions.forEach((q, i) => {
+  steps.push({ type: 'say', part: 'info', narrator: true, say: exam.info.narrator });
+  exam.info.questions.forEach((q, i) => {
     const n = 7 + i;
     steps.push({ type: 'say', part: 'info', question: n, say: `Question ${n}. ${q}` });
     steps.push({ type: 'response', part: 'info', question: n, id: `q${n}`, seconds: t(INFO.responses[i]), prompt: q });
   });
 
   // Question 10: the directions and the role, the voice message, time to prepare, the answer.
-  steps.push({ type: 'part', part: 'solution', say: `${head('solution')} ${solutionSpoken(version.solution)}` });
-  steps.push({ type: 'say', part: 'solution', message: true, say: version.solution.message });
+  steps.push({ type: 'part', part: 'solution', say: `${head('solution')} ${solutionSpoken(exam.solution)}` });
+  steps.push({ type: 'say', part: 'solution', message: true, say: exam.solution.message });
   steps.push({ type: 'prep', part: 'solution', message: true, seconds: t(SOLUTION.prep), say: 'Begin preparing now.' });
-  steps.push({ type: 'response', part: 'solution', message: true, id: 'q10', seconds: t(SOLUTION.response), say: 'Begin speaking now.', prompt: `${version.solution.role} ${version.solution.message}` });
+  steps.push({ type: 'response', part: 'solution', message: true, id: 'q10', seconds: t(SOLUTION.response), say: 'Begin speaking now.', prompt: `${exam.solution.role} ${exam.solution.message}` });
 
   // Question 11: the topic, time to prepare, the answer.
   steps.push({ type: 'part', part: 'opinion', say: head('opinion') });
-  steps.push({ type: 'say', part: 'opinion', topic: true, say: version.opinion });
+  steps.push({ type: 'say', part: 'opinion', topic: true, say: exam.opinion });
   steps.push({ type: 'prep', part: 'opinion', topic: true, seconds: t(OPINION.prep), say: 'Begin preparing now.' });
-  steps.push({ type: 'response', part: 'opinion', topic: true, id: 'q11', seconds: t(OPINION.response), say: 'Begin speaking now.', prompt: version.opinion });
+  steps.push({ type: 'response', part: 'opinion', topic: true, id: 'q11', seconds: t(OPINION.response), say: 'Begin speaking now.', prompt: exam.opinion });
   steps[0].say = intro(aboutMinutes(steps));
   return steps;
 }
@@ -225,7 +224,7 @@ export const HIDDEN_WHILE_ANSWERING = ['solution', 'opinion'];
 
 // After a reload: start again from the question that was interrupted. A
 // student who had gone past the reading time of Questions 7–9 doesn't get it
-// again (the graph is back on the screen with the caller), and one who was
+// again (the programme is back on the screen with the caller), and one who was
 // already answering Question 10 or 11 goes straight back to answering it,
 // without the message or the topic.
 export function resumeIndex(steps, done, reached = 0) {

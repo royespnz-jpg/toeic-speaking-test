@@ -24,11 +24,10 @@ function childFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
-/* Speaking Test — Recordings / <student> · V<version> · <attempt> */
+/* Speaking Test — Recordings / <student> · <attempt> */
 function studentFolder_(who) {
   const name = who.student.replace(/[\\/:*?"<>|]/g, '-');
-  const version = who.version ? ' · V' + who.version : '';
-  return childFolder_(rootFolder_(), name + version + ' · ' + who.attempt.slice(-6));
+  return childFolder_(rootFolder_(), name + ' · ' + who.attempt.slice(-6));
 }
 
 function withLock_(fn) {

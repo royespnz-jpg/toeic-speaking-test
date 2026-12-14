@@ -4,19 +4,19 @@ Un examen oral cronometrado con **todo el TOEIC Speaking**, de la Question 1 a l
 leer o preparar, suena un beep, el micrófono se enciende solo, graba hasta que se acaba el tiempo y pasa a la pregunta
 siguiente. Cada respuesta va a tu Google Drive y a una planilla donde ponés la nota.
 
-**Hay 14 versiones, una por artículo, y cada estudiante hace una distinta:** ningún estudiante repite la versión de
-otro.
+**Es un solo examen para todos, y cada pregunta sale de uno de los 14 artículos**, uno distinto cada vez. **No hay
+límite de estudiantes:** lo pueden hacer todos los que quieras, al mismo tiempo o no.
 
 ## El examen
 
 | Parte | Qué hace | Tiempo |
 | --- | --- | --- |
-| **Questions 1–2** · Read a text aloud | Lee en voz alta dos fragmentos del artículo | cada uno: 45 s para preparar · 45 s para leer |
-| **Question 3** · Describe a picture | Describe una foto del artículo | 30 s para preparar · 45 s para hablar |
-| **Questions 4–6** · Respond to questions | Una entrevista telefónica sobre el tema del artículo: tres preguntas | sin preparación · responde en 15 s, 15 s y 30 s |
-| **Questions 7–9** · Respond using information | Un gráfico con los datos del artículo; responde tres preguntas de alguien que llama | 30 s para leer · responde en 15 s, 15 s y 30 s |
-| **Question 10** · Propose a solution | Un mensaje de voz con un problema del artículo; responde en el papel que le toca | 30 s para preparar · 60 s para hablar |
-| **Question 11** · Express an opinion | Su opinión sobre el debate del artículo | 15 s para preparar · 60 s para hablar |
+| **Questions 1–2** · Read a text aloud | Lee en voz alta dos fragmentos, cada uno de un artículo | cada uno: 45 s para preparar · 45 s para leer |
+| **Question 3** · Describe a picture | Describe la foto de un artículo | 30 s para preparar · 45 s para hablar |
+| **Questions 4–6** · Respond to questions | Una entrevista telefónica sobre la vivienda: tres preguntas, cada una de un artículo | sin preparación · responde en 15 s, 15 s y 30 s |
+| **Questions 7–9** · Respond using information | El programa de un foro con seis charlas, cada una sobre un artículo; responde tres preguntas de alguien que llama | 30 s para leer · responde en 15 s, 15 s y 30 s |
+| **Question 10** · Propose a solution | Un mensaje de voz con un problema de un artículo; responde en el papel que le toca | 30 s para preparar · 60 s para hablar |
+| **Question 11** · Express an opinion | Su opinión sobre el debate de un artículo | 15 s para preparar · 60 s para hablar |
 
 Es el formato del *sample test* de ETS (TOEIC Speaking): las consignas son las suyas, y la pantalla de inicio tiene su
 tabla con la tarea de cada pregunta y lo que se evalúa.
@@ -35,9 +35,9 @@ Son **11 respuestas grabadas** y **54 puntos** en total, con la rúbrica del cur
 
 El examen dura unos 17 minutos. Las consignas se oyen (voz del navegador) y se leen en pantalla.
 
-- **El texto, la foto y el gráfico aparecen cuando empieza su reloj**, así todos tienen el mismo tiempo. El texto y la
+- **El texto, la foto y el programa aparecen cuando empieza su reloj**, así todos tienen el mismo tiempo. El texto y la
   foto quedan en pantalla mientras responden.
-- **Questions 7–9: el gráfico no desaparece.** Queda en pantalla hasta el final de la parte, pero **lo que dice quien
+- **Questions 7–9: el programa no desaparece.** Queda en pantalla hasta el final de la parte, pero **lo que dice quien
   llama y las preguntas solo se oyen, no se ven**. La consigna se lo avisa a los estudiantes.
 - **Questions 10 y 11:** el mensaje de voz y el tema se ven mientras escuchan y preparan, y **desaparecen cuando empieza
   el tiempo de respuesta**.
@@ -47,43 +47,41 @@ El examen dura unos 17 minutos. Las consignas se oyen (voz del navegador) y se l
 - **No se pierde nada.** Cada grabación se guarda en el navegador y se envía enseguida; si se corta internet, se
   reintenta. Al final el estudiante ve “✓ Sent” en cada respuesta.
 - **Si se recarga la página**, el examen sigue desde la pregunta que estaba respondiendo, sin repetir el tiempo de
-  lectura del gráfico ni volver a mostrar el mensaje o el tema que ya desaparecieron. La planilla cuenta los reinicios y
+  lectura del programa ni volver a mostrar el mensaje o el tema que ya desaparecieron. La planilla cuenta los reinicios y
   las veces que el estudiante salió de la página.
 
-## Las 14 versiones
+## Los 14 artículos
 
-Todo sale de cada artículo: los dos textos son fragmentos del artículo, la foto es la del artículo (con su crédito), y
-las preguntas, el gráfico, el problema y el tema de opinión son sobre lo que cuenta el artículo.
+Cada pregunta sale de un artículo distinto: los dos textos son fragmentos de dos artículos, la foto es la de otro (con su
+crédito), y las preguntas, las charlas del programa, el problema y el tema de opinión salen de lo que cuentan los demás.
+La Question 9 pregunta por dos charlas, así que sale de dos artículos (8 y 9), y el programa de las Questions 7–9 tiene
+también las charlas de los artículos 12 y 14, aunque nadie pregunta por ellas: así el examen tiene los 14.
 
-| Versión | Artículo |
-| --- | --- |
-| 1 | ‘It keeps growing’: the tent camp that stands against Spain’s housing crisis |
-| 2 | ‘I’m screwed’: young adults forced by EU housing crisis to live with parents |
-| 3 | AI threatens democracy. But we are not powerless: here’s how to fight back |
-| 4 | We are teaching children maths they will never use. Isn’t it better to help them speak fluently? |
-| 5 | Britain is addicted to prisons. Our crumbling probation service proves they don’t work |
-| 6 | The scandal of food waste – and how we can stop it |
-| 7 | ‘I have no neighbours’: overtourism pushes residents in Spain and Portugal to the limit |
-| 8 | ‘The way universities are run is making us ill’: inside the student mental health crisis |
-| 9 | Japan’s September surge in student suicides: What are the key drivers? |
-| 10 | School phone bans alone do not improve grades or wellbeing, says UK study |
-| 11 | Do you remember your first crappy job? Today’s young people would wish for half your luck |
-| 12 | Burnt out: is the exhausting cult of productivity finally over? |
-| 13 | ‘Where do they expect us to go?’ Life at one Bay Area encampment before eviction |
-| 14 | How do we know that the climate crisis is to blame for extreme weather? |
+| Artículo | Título | En el examen |
+| --- | --- | --- |
+| 1 | ‘It keeps growing’: the tent camp that stands against Spain’s housing crisis *(The Guardian, 29 September 2026)* | Question 5 |
+| 2 | ‘I’m screwed’: young adults forced by EU housing crisis to live with parents *(The Guardian, 21 May 2024)* | Question 4 |
+| 3 | AI threatens democracy. But we are not powerless: here’s how to fight back *(The Guardian, 16 October 2026)* | Question 11 |
+| 4 | We are teaching children maths they will never use. Isn’t it better to help them speak fluently? *(The Guardian, 16 October 2026)* | Question 1 |
+| 5 | Britain is addicted to prisons. Our crumbling probation service proves they don’t work *(The Guardian, 16 October 2026)* | Question 2 |
+| 6 | The scandal of food waste – and how we can stop it *(The Guardian, 8 October 2024)* | Question 7 |
+| 7 | ‘I have no neighbours’: overtourism pushes residents in Spain and Portugal to the limit *(The Guardian, 25 January 2025)* | Question 3 |
+| 8 | ‘The way universities are run is making us ill’: inside the student mental health crisis *(The Guardian, 27 September 2019)* | Question 9 |
+| 9 | Japan’s September surge in student suicides: What are the key drivers? *(The Japan Times, 23 September 2026)* | Question 9 |
+| 10 | School phone bans alone do not improve grades or wellbeing, says UK study *(The Guardian, 5 February 2025)* | Question 8 |
+| 11 | Do you remember your first crappy job? Today’s young people would wish for half your luck *(The Guardian, 20 February 2026)* | Question 10 |
+| 12 | Burnt out: is the exhausting cult of productivity finally over? *(The Guardian, 22 April 2021)* | Questions 7–9 (una charla del programa) |
+| 13 | ‘Where do they expect us to go?’ Life at one Bay Area encampment before eviction *(The Guardian, 5 May 2022)* | Question 6 |
+| 14 | How do we know that the climate crisis is to blame for extreme weather? *(The Guardian, 18 November 2024)* | Questions 7–9 (una charla del programa) |
 
-### Una versión distinta para cada estudiante
+La planilla dice lo mismo: en *Responses*, la columna **Article** dice de qué artículo sale cada respuesta, y la hoja
+**Articles** los lista con la pregunta que usa cada uno.
 
-Con el link general, **tu script le da a cada estudiante una versión que nadie más tiene**, al azar entre las que
-quedan. El mismo nombre siempre recibe la misma versión, aunque lo escriba con o sin tildes o mayúsculas, así que nadie
-puede cambiar de examen recargando la página. La hoja **Versions** de la planilla muestra quién tiene cuál:
+### Sin límite de estudiantes
 
-- Para **liberar** una versión, borrá su fila.
-- Para **empezar de nuevo** con otro grupo, borrá todas las filas menos la primera.
-- Si ya se dieron las 14, el estudiante siguiente ve “All 14 versions have been given out. Please ask your teacher.”
-
-En la página Teacher también hay **un link por versión**, por si querés elegir la versión de un estudiante. Esa versión
-también queda anotada. Las demos (*Try it*) no gastan versiones.
+Con el link para estudiantes, cada uno escribe su nombre y empieza: no hay versiones que repartir ni cupo, y pueden
+hacerlo todos a la vez. Si alguien lo hace dos veces, quedan los dos intentos (cada uno es una fila en *Exams*, con su
+carpeta de audios).
 
 ## Instalación
 
@@ -96,38 +94,46 @@ también queda anotada. Las demos (*Try it*) no gastan versiones.
       - Cada parte empieza con `/* ── Speaking Test · parte N de 6 ── */` y termina con
         `/* ── fin de la parte N de 6 ── */`. Si no ves esa última línea, se cortó al pegar.
    3. Guardá, elegí **`setup`**, **▶ Ejecutar** y aceptá los permisos. Se crean las hojas *Exams*, *Responses*,
-      *Versions* y *Rubric*, y la carpeta *Speaking Test — Recordings* en tu Drive.
+      *Articles* y *Rubric*, y la carpeta *Speaking Test — Recordings* en tu Drive.
 2. **Implementar → Nueva implementación → Aplicación web.** Ejecutar como: **Yo**. Quién tiene acceso: **Cualquier
    persona**. Copiá la URL que termina en `/exec`.
 3. **En el examen, abrí la página Teacher** (`…/#teacher`, código **6060**). Pegá la URL, tocá *Test* y después *Save*.
-   - Ahí están el link para los estudiantes y los links por versión.
-   - También hay una **vista previa** de cada paso de cada versión (sin grabar nada) y las 14 versiones completas
-     (con lo que dice quien llama y las preguntas 7–9, que los estudiantes solo oyen).
+   - Ahí está el link para los estudiantes (uno solo, para todos).
+   - También hay una **vista previa** de cada paso (sin grabar nada) y el examen completo con el artículo de cada
+     pregunta (y lo que dice quien llama y las preguntas 7–9, que los estudiantes solo oyen).
    - Para no tener que pegar la URL en cada computadora, también podés ponerla en [`js/config.js`](js/config.js)
      (`SCRIPT_URL`).
 
-> **¿Cambiaste el script?** Guardar no alcanza: la URL `/exec` sigue usando la versión anterior hasta que la publiques.
-> Andá a **Implementar → Administrar implementaciones → ✏️ (la implementación de siempre) → Versión: Nueva versión →
-> Implementar.** Así la URL no cambia.
+> **¿Cambiaste el script?** Guardar no alcanza: ejecutá **`setup`** otra vez y publicalo, porque la URL `/exec` sigue
+> usando la versión anterior hasta que la publiques. Andá a **Implementar → Administrar implementaciones → ✏️ (la
+> implementación de siempre) → Versión: Nueva versión → Implementar.** Así la URL no cambia.
+
+### Si ya tenías la planilla del examen con 14 versiones
+
+Usá la misma planilla y la misma URL: pegá las partes nuevas (cambiaron la **1, 3, 4, 5 y 6**; la 2, la rúbrica, es la
+misma), ejecutá **`setup`** y publicá una versión nueva (ver arriba). Las filas que ya tenías quedan donde están: la
+columna *Version* pasa a llamarse *Articles* en *Exams* y *Article* en *Responses* (en ese examen, la versión n era toda
+del artículo n), y los totales siguen sumando igual. La hoja *Versions* queda como estaba; ya no se usa, así que podés
+borrarla.
 
 ### Qué guarda la planilla
 
 | Hoja | Qué tiene |
 | --- | --- |
-| **Exams** | Una fila por estudiante: inicio, nombre, **versión**, estado, respuestas, fin, veces que salió de la página, reinicios, **total** (suma automática, de 54) y la carpeta de sus audios |
-| **Responses** | Una fila por respuesta: pregunta, enunciado, segundos, **▶ Listen** (el audio en tu Drive), **Score** (la celda acepta solo de 0 al máximo de esa pregunta y, al tocarla, dice qué calificar en las Questions 1–3), *Out of* y *Comments* |
-| **Versions** | Quién tiene cada versión, y su artículo |
+| **Exams** | Una fila por estudiante (por intento): inicio, nombre, artículos del examen (1–14), estado, respuestas, fin, veces que salió de la página, reinicios, **total** (suma automática, de 54) y la carpeta de sus audios |
+| **Responses** | Una fila por respuesta: **artículo** del que sale, pregunta, enunciado, segundos, **▶ Listen** (el audio en tu Drive), **Score** (la celda acepta solo de 0 al máximo de esa pregunta y, al tocarla, dice qué calificar en las Questions 1–3), *Out of* y *Comments* |
+| **Articles** | Los 14 artículos: título, autor y diario, y la pregunta que usa cada uno |
 | **Rubric** | La rúbrica del curso para todo el examen: una columna por criterio y qué significa cada puntaje, de 5 a 0 |
 
-Los audios quedan en *Speaking Test — Recordings / nombre · V7 · código*.
+Los audios quedan en *Speaking Test — Recordings / nombre · código*.
 
 ## Cambiar el examen
 
-Lo que pregunta cada versión está en [`js/versions.js`](js/versions.js) y las fotos en [`img/`](img/). Los relojes
-están en [`js/format.js`](js/format.js), y las consignas cambian solas con ellos. Después:
+Lo que pregunta el examen, y de qué artículo sale cada pregunta, está en [`js/exam.js`](js/exam.js), y la foto en
+[`img/`](img/). Los relojes están en [`js/format.js`](js/format.js), y las consignas cambian solas con ellos. Después:
 
 ```bash
-npm run gs        # pasa al script las respuestas y las versiones, y lo vuelve a partir en partes cortas
+npm run gs        # pasa al script las respuestas y los artículos, y lo vuelve a partir en partes cortas
 npm run version   # antes de publicar: pone una versión nueva a los archivos (?v=…)
 npm test
 ```
@@ -149,5 +155,5 @@ npm test
 No hay dependencias ni build: es HTML, CSS y JavaScript. Funciona en Chrome, Edge, Firefox y Safari, también en el
 celular. Conviene usar auriculares.
 
-*Material de clase con el formato del TOEIC Speaking; no es un examen oficial de ETS. Los textos y las fotos son de los
-artículos de The Guardian y The Japan Times que se indican en cada versión, con sus créditos, para uso en clase.*
+*Material de clase con el formato del TOEIC Speaking; no es un examen oficial de ETS. Los textos y la foto son de los
+artículos de The Guardian y The Japan Times que se indican, con sus créditos, para uso en clase.*

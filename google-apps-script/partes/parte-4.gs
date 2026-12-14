@@ -1,5 +1,7 @@
 /* ── Speaking Test · parte 4 de 6 ── */
 
+/* ─── requests ─── */
+
 function start_(d) {
   const who = person_(d);
   const sheet = sheet_('exams');
@@ -9,7 +11,7 @@ function start_(d) {
   sheet.appendRow([
     date_(d.startedAt),
     text_(who.student),
-    who.version,
+    ALL_ARTICLES,
     d.demo ? 'demo' : 'started',
     0,
     '',
@@ -69,7 +71,7 @@ function recording_(d) {
     sheet.appendRow([
       date_(d.recordedAt),
       text_(who.student),
-      who.version,
+      SOURCE[d.qid],
       label,
       text_(String(d.prompt || '').slice(0, 2000)),
       Math.round(Number(d.durationSec) || 0),
